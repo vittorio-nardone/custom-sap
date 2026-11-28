@@ -127,6 +127,18 @@ CC_ALU_DETECT_ZERO             = ['LRALU-IN', 'aluE1', 'aluE0']
 
 DEFAULT_T0 = [ CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'], CC_PC_INCREMENT ]
 
+# PC increments on falling CLK (74LS161 clocked by notCLK) while CPC is a
+# level enable. A fetch via EPCADDR can therefore assert CPC in the *same*
+# microstep: the old PC stays on the address bus for the whole useful window
+# (EEPROMReady → rising CLK load), and PC++ happens at the end of the step.
+#
+# Do NOT fold CPC into a step that also has CHKI (interrupt entry must push
+# the unincremented PC) or CHKC/CHKZ/CHKN/CHKO (taken/not-taken branch paths
+# assume the check step did not already advance PC).
+#
+# applyEpcaddrCpcMerge() runs after INSTRUCTIONS_SET is built and rewrites
+# m / true / custom t0 accordingly. DEFAULT_T0 stays two steps on purpose.
+
 ##################################################################
 ## Instructions
 ##
@@ -150,7 +162,7 @@ DEFAULT_T0 = [ CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'], CC_PC_INCREMENT ]
     #             "true": [                                     <- if checked condition is verified (i.e. CHKZ), these control words are executed
     #                   ['CPC'], 
     #                   ['CPC'], 
-    #                ] },  
+    #                ] }, 
 
 INSTRUCTIONS_SET = dict(sorted({
     "HLT": {    "c": 0xFF,  
@@ -3873,6 +3885,41 @@ def chkOnMicrostep(step):
     return _CHK_ON_STEP.get(frozenset(b for b in step if b in _ALUFE_BITS))
 
 ##################################################################
+## Merge EPCADDR + trailing CPC-only microsteps
+##
+## Safe because PC counts on falling CLK. Skips steps with CHKI or CHK*.
+##
+def mergeEpcaddrCpcSteps(steps):
+    if not steps:
+        return steps
+    out = []
+    i = 0
+    while i < len(steps):
+        cur = list(steps[i])
+        if (
+            i + 1 < len(steps)
+            and 'EPCADDR' in cur
+            and 'CPC' not in cur
+            and 'CHKI' not in cur
+            and chkOnMicrostep(cur) is None
+            and set(steps[i + 1]) == {'CPC'}
+        ):
+            cur.append('CPC')
+            out.append(cur)
+            i += 2
+        else:
+            out.append(cur)
+            i += 1
+    return out
+
+def applyEpcaddrCpcMerge():
+    """Rewrite fetch microsteps in INSTRUCTIONS_SET (not DEFAULT_T0)."""
+    for inst in INSTRUCTIONS_SET.values():
+        for key in ('t0', 'm', 'true'):
+            if key in inst:
+                inst[key] = mergeEpcaddrCpcSteps(inst[key])
+
+##################################################################
 ## Verify INSTRUCTIONS_SET
 ##
 def verifyInstructionSet():
@@ -4199,6 +4246,10 @@ def cleanAndPreset(ihs):
 ## Main
 ##
 ##
+# Fold EPCADDR + CPC-only pairs before cycle counts / ROM generation.
+# Idempotent; safe on repeated import.
+applyEpcaddrCpcMerge()
+
 if __name__ == "__main__":
 
     print("\nCustom-SAP - EEPROM microcode generator")
