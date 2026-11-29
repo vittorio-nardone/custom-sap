@@ -106,7 +106,13 @@ paused:         #d 0x00
 quit_flag:      #d 0x00
 saved_type:     #d 0x00
 need_redraw:    #d 0x00
+board_dirty:    #d 0x00
 last_tick:      #d 0x00
+prev_x:         #d 0x00
+prev_y:         #d 0x00
+prev_rot:       #d 0x00
+prev_type:      #d 0x00
+prev_valid:     #d 0x00
 
 ; =====================================================
 ; Entry
@@ -159,9 +165,12 @@ new_game:
     jsr spawn_next_init
     jsr spawn_piece
     bcs game_over_screen        ; should not fail on empty board
+    lda 0x00
+    sta prev_valid
     lda 0x01
+    sta board_dirty
     sta need_redraw
-    jsr draw_all
+    jsr draw_frame
 
 ; =====================================================
 ; Main loop
@@ -180,7 +189,7 @@ main_loop:
     jsr tick_gravity
     lda need_redraw
     beq .frame_delay
-    jsr draw_all
+    jsr draw_frame
     lda 0x00
     sta need_redraw
 
@@ -197,7 +206,9 @@ main_loop:
 ; Game over / quit
 ; =====================================================
 game_over_screen:
-    jsr draw_all
+    lda 0x01
+    sta board_dirty
+    jsr draw_frame
     ldd 12
     lde 6
     jsr VT100_CURSOR_POSITION
@@ -277,6 +288,7 @@ tick_gravity:
     sta game_over
 .spawn_ok:
     lda 0x01
+    sta board_dirty
     sta need_redraw
     rts
 
@@ -604,6 +616,7 @@ hard_drop:
     lda fall_delay
     sta fall_timer
     lda 0x01
+    sta board_dirty
     sta need_redraw
     rts
 
@@ -800,6 +813,8 @@ row_full:
     rts
 
 ; Remove row scan_y by copying scan_y-1..0 down one, clear row 0
+; NOTE: must not keep cell values in tmp_cell across board_index (it uses
+; tmp_cell as scratch). Use lock_color as the copy holding register instead.
 collapse_row:
     lda scan_y
     sta cy
@@ -818,14 +833,14 @@ collapse_row:
     sta cy
     jsr board_index
     lda board,x
-    sta tmp_cell
+    sta lock_color
     ; write to scan destination = src_y+1
     lda src_y
     clc
     adc 0x01
     sta cy
     jsr board_index
-    lda tmp_cell
+    lda lock_color
     sta board,x
     inc cx
     lda cx
@@ -908,15 +923,15 @@ apply_line_score:
     rts
 
 update_level:
-    ; level = lines / 10 (cap delay)
-    lda lines_lo
-    ; rough: while lines >= (level+1)*10, level++
+    ; level = lines_lo / 10 (8-bit). Cap level so (level+1)*10 never
+    ; overflows the 8-bit threshold scratch used below.
 .ul_check:
     lda level
+    cmp 20                  ; soft cap; delay already at minimum by then
+    bcs .ul_done
     clc
     adc 0x01
     sta tmp_cell            ; level+1
-    ; need (level+1)*10 <= lines_lo (ignore hi for practical scores)
     lda 0x00
     sta mul_cnt
     ldx tmp_cell
@@ -931,7 +946,6 @@ update_level:
     cmp mul_cnt
     bcc .ul_done
     inc level
-    ; speed up
     lda fall_delay
     cmp FALL_DELAY_MIN
     beq .ul_check
@@ -961,14 +975,14 @@ score_add_2:
 ; =====================================================
 ; Board helpers
 ; cy, cx → X = cy*10+cx  (cy<20, cx<10)
+; Clobbers: A, X, tmp_idx. Preserves tmp_cell / lock_color.
 ; =====================================================
 board_index:
-    lda cy
-    sta tmp_cell
+    ldx cy
     lda 0x00
     sta tmp_idx
     ; tmp_idx = cy * 10
-    ldx tmp_cell
+    cpx 0x00
     beq .bi_add
 .bi_mul:
     clc
@@ -1049,11 +1063,99 @@ random_piece:
 ; =====================================================
 ; Drawing
 ; =====================================================
-draw_all:
+; Full board redraw only when board_dirty (lock / line clear / start).
+; Otherwise erase the previous piece cells and paint the new one — avoids
+; the serial flicker of rewriting all 200 cells every gravity tick.
+draw_frame:
+    lda board_dirty
+    beq .piece_only
     jsr draw_board
+    lda 0x00
+    sta board_dirty
+    sta prev_valid          ; board already shows emptied cells
     jsr draw_piece
+    jsr save_prev_piece
     jsr draw_hud
     jsr draw_next
+    rts
+.piece_only:
+    jsr erase_prev_piece
+    jsr draw_piece
+    jsr save_prev_piece
+    jsr draw_hud
+    rts
+
+save_prev_piece:
+    lda piece_x
+    sta prev_x
+    lda piece_y
+    sta prev_y
+    lda piece_rot
+    sta prev_rot
+    lda piece_type
+    sta prev_type
+    lda 0x01
+    sta prev_valid
+    rts
+
+; Redraw board cells under the previous piece location
+erase_prev_piece:
+    lda prev_valid
+    bne .ep_go
+    rts
+.ep_go:
+    lda piece_type
+    pha
+    lda prev_x
+    sta test_x
+    lda prev_y
+    sta test_y
+    lda prev_rot
+    sta test_rot
+    lda prev_type
+    sta piece_type
+    jsr get_shape_ptr
+    ldx 0x00
+    lda de,x
+    sta shape0
+    inx
+    lda de,x
+    sta shape1
+
+    lda 0x00
+    sta cell_i
+.ep_loop:
+    jsr cell_bit_set
+    beq .ep_next
+    lda cell_i
+    and 0x03
+    clc
+    adc test_x
+    sta cx
+    lda cell_i
+    lsr a
+    lsr a
+    clc
+    adc test_y
+    sta cy
+    lda cy
+    cmp BOARD_H
+    bcs .ep_next
+    lda cx
+    cmp BOARD_W
+    bcs .ep_next
+    jsr board_index
+    lda board,x
+    sta cell_color
+    jsr draw_cell_at_cxcy
+.ep_next:
+    inc cell_i
+    lda cell_i
+    cmp 0x10
+    bne .ep_loop
+    pla
+    sta piece_type
+    jsr VT100_TEXT_RESET
     rts
 
 draw_static_ui:
@@ -1266,7 +1368,7 @@ draw_cell_here:
     rts
 .empty_cell:
     jsr VT100_TEXT_RESET
-    lda "."
+    lda " "
     jsr ACIA_SEND_CHAR
     lda " "
     jsr ACIA_SEND_CHAR
@@ -1525,11 +1627,11 @@ pieces:
     #d 0x06, 0x60
     #d 0x06, 0x60
     #d 0x06, 0x60
-    ; T
+    ; T (flat stem-down, left, up, right)
     #d 0x0E, 0x40
     #d 0x4C, 0x40
     #d 0x4E, 0x00
-    #d 0x4C, 0x80
+    #d 0x46, 0x40
     ; S
     #d 0x06, 0xC0
     #d 0x8C, 0x40
