@@ -21,7 +21,7 @@ by loading a tool over the subject.
 ```
 /BIN      EDIT MORE FCOPY REN FIND DEL MKDIR RMDIR DISASM
 /DOCS     README.TXT GUIDE.TXT
-/GAMES    demos
+/GAMES    demos (TETRIS, CHIP8, HANGMAN, …)
 /TMP      scratch
 ```
 
