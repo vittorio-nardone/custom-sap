@@ -1,0 +1,14 @@
+/*
+ * Copy to each sketch folder as spike_config.h (gitignored), or rely on
+ * USB Serial prompts / empty = skip WiFi.
+ */
+#pragma once
+
+#define SPIKE_WIFI_SSID     "YOUR_SSID"
+#define SPIKE_WIFI_PASSWORD "YOUR_PASSWORD"
+
+/* Optional HTTPS URL for spikes A/E (small body preferred). */
+#ifndef SPIKE_HTTP_URL
+#define SPIKE_HTTP_URL \
+  "https://raw.githubusercontent.com/vittorio-nardone/custom-sap/master/roms/apps/catalog.json"
+#endif

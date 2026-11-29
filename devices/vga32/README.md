@@ -71,6 +71,11 @@ minicom -D /dev/cu.usbserial-XXXX -b 115200
 Disable with `OTTO_USB_MIRROR 0` in `otto_config.h`. PS/2 keyboard defaults to
 **Italian** layout (`fabgl::ItalianLayout`).
 
+## Otto Link spikes (Fase 0)
+
+Validation sketches (heap / VGA4 viewport / surface switch / serial framing / NET+gfx)
+live in [`spikes/`](spikes/README.md). See also [`docs/otto-link-plan.md`](../../docs/otto-link-plan.md).
+
 ## Build / flash
 
 Requires Arduino ESP32 core **2.0.17**, FabGL, `arduino-cli`. Partition: **huge_app**.

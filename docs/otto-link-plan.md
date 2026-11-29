@@ -45,8 +45,12 @@ Se gli spike falliscono, resta il piano B (profili di boot / restare su text-onl
 
 ## Fase 0 — Validazione (primo step obbligatorio)
 
-Obiettivo: **numeri su board**, non API definitive. Durata tipica: uno o più sketch
-usa-e-getta sotto `devices/vga32/spikes/` (non sostituiscono OttoTerminal).
+Obiettivo: **numeri su board**, non API definitive.
+
+Implementazione spike (pronta da flashare): `devices/vga32/spikes/`  
+(README + `build-spike.sh`). Template risultati: `docs/otto-link-spike-results.md`.  
+Host framing / test senza board: `scripts/python/otto_link_framing.py`,
+`otto_link_spike_host.py`, `test_otto_link_framing.py`.
 
 ### Spike A — Budget memoria (H1)
 
