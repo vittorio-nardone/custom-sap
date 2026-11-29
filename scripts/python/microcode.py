@@ -127,6 +127,23 @@ CC_ALU_DETECT_ZERO             = ['LRALU-IN', 'aluE1', 'aluE0']
 
 DEFAULT_T0 = [ CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'], CC_PC_INCREMENT ]
 
+# PC increments on falling CLK (74LS161 clocked by notCLK) while CPC is a
+# level enable. A fetch via EPCADDR can therefore assert CPC in the *same*
+# microstep: the old PC stays on the address bus for the whole useful window
+# (EEPROMReady → rising CLK load), and PC++ happens at the end of the step.
+#
+# LMARPAGEZERO clears MAR-P asynchronously (~CLR on 74LS273) and does not
+# use the data bus or LMARH/LMARL enables, so a trailing
+# ['CPC', 'LMARPAGEZERO'] after an EPCADDR fetch folds into that same step
+# (typical zero-page address setup).
+#
+# Do NOT fold into a step that also has CHKI (interrupt entry must push the
+# unincremented PC), CHKC/CHKZ/CHKN/CHKO (branch paths assume the check step
+# did not already advance PC), or LMARPAGE (load vs async clear on MAR-P).
+#
+# applyEpcaddrCpcMerge() runs after INSTRUCTIONS_SET is built and rewrites
+# m / true / custom t0 accordingly. DEFAULT_T0 stays two steps on purpose.
+
 ##################################################################
 ## Instructions
 ##
@@ -150,7 +167,7 @@ DEFAULT_T0 = [ CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'], CC_PC_INCREMENT ]
     #             "true": [                                     <- if checked condition is verified (i.e. CHKZ), these control words are executed
     #                   ['CPC'], 
     #                   ['CPC'], 
-    #                ] },  
+    #                ] }, 
 
 INSTRUCTIONS_SET = dict(sorted({
     "HLT": {    "c": 0xFF,  
@@ -3873,6 +3890,59 @@ def chkOnMicrostep(step):
     return _CHK_ON_STEP.get(frozenset(b for b in step if b in _ALUFE_BITS))
 
 ##################################################################
+## Merge EPCADDR + trailing CPC / LMARPAGEZERO microsteps
+##
+## Safe because PC counts on falling CLK, and LMARPAGEZERO is an async
+## clear of MAR-P (independent of LMARH/LMARL / data bus). Skips steps
+## with CHKI, CHK*, or LMARPAGE.
+##
+def mergeEpcaddrCpcSteps(steps):
+    if not steps:
+        return steps
+    out = []
+    i = 0
+    while i < len(steps):
+        cur = list(steps[i])
+        nxt = set(steps[i + 1]) if i + 1 < len(steps) else None
+        can_fold_cpc = (
+            nxt is not None
+            and 'EPCADDR' in cur
+            and 'CPC' not in cur
+            and 'CHKI' not in cur
+            and chkOnMicrostep(cur) is None
+        )
+        # Async MAR-P clear must not share a step with LMARPAGE (bus load).
+        can_fold_page0 = (
+            can_fold_cpc
+            and 'LMARPAGE' not in cur
+            and 'LMARPAGEZERO' not in cur
+        )
+        if can_fold_cpc and nxt == {'CPC'}:
+            cur.append('CPC')
+            out.append(cur)
+            i += 2
+        elif can_fold_page0 and nxt == {'CPC', 'LMARPAGEZERO'}:
+            cur.append('LMARPAGEZERO')
+            cur.append('CPC')
+            out.append(cur)
+            i += 2
+        elif can_fold_page0 and nxt == {'LMARPAGEZERO'}:
+            cur.append('LMARPAGEZERO')
+            out.append(cur)
+            i += 2
+        else:
+            out.append(cur)
+            i += 1
+    return out
+
+def applyEpcaddrCpcMerge():
+    """Rewrite fetch microsteps in INSTRUCTIONS_SET (not DEFAULT_T0)."""
+    for inst in INSTRUCTIONS_SET.values():
+        for key in ('t0', 'm', 'true'):
+            if key in inst:
+                inst[key] = mergeEpcaddrCpcSteps(inst[key])
+
+##################################################################
 ## Verify INSTRUCTIONS_SET
 ##
 def verifyInstructionSet():
@@ -4199,6 +4269,10 @@ def cleanAndPreset(ihs):
 ## Main
 ##
 ##
+# Fold EPCADDR + CPC-only pairs before cycle counts / ROM generation.
+# Idempotent; safe on repeated import.
+applyEpcaddrCpcMerge()
+
 if __name__ == "__main__":
 
     print("\nCustom-SAP - EEPROM microcode generator")
