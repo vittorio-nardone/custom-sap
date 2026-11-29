@@ -66,10 +66,8 @@ def test_path_and_more() -> None:
     require("PATH=/BIN" in out, "default PATH", out)
     require("Otto docs" in out, "more printed GUIDE.TXT via PATH", out)
     require("Apps:" in out or "Shell:" in out, "more content", out)
-    # more is an external app — must not be ?unknown before it runs
-    before_q = out.split("more GUIDE.TXT", 1)[-1]
-    require("?unknown" not in before_q.split("INFO: Execution ended.")[0],
-            "more resolved via PATH", out)
+    # more is an external app — must resolve via PATH, not print ?unknown
+    require("?unknown" not in out, "more resolved via PATH", out)
     require("Invalid memory" not in out, "no simulator fault", out)
     print("test_path_and_more: OK")
 

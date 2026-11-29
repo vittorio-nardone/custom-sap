@@ -52,8 +52,8 @@
 ;
 ;
 
-#const KERNEL_VERSION = "v1.4.59"
-#const KERNEL_BUILDDATE = "11/17/2026"
+#const KERNEL_VERSION = "v1.4.60"
+#const KERNEL_BUILDDATE = "11/18/2026"
 
 #include "../assembly/ruledef.asm"
 #include "banks.asm"
@@ -525,10 +525,6 @@ MENU_RUN:
 MENU_RUN_START:
     ; JSR indirect: pointer to 24-bit target at MAIN_MENU_ADDR_PAGE..+2 (big-endian page,hi,lo)
     #d 0x93, 0x00, MAIN_MENU_ADDR_PAGE[15:8], MAIN_MENU_ADDR_PAGE[7:0]
-
-    ldd menu_run_command_end_msg[15:8]
-    lde menu_run_command_end_msg[7:0]
-    jsr ACIA_SEND_STRING
     rts
 
 ; --------------------------------------
@@ -566,11 +562,6 @@ menu_adv_help_msg:
 menu_error_msg:
     #d 0x0A, 0x0D
     #d "?syntax error", 0x0A, 0x0D 
-    #d 0x00
-
-menu_run_command_end_msg:
-    #d 0x0A, 0x0D
-    #d "INFO: Execution ended.", 0x0A, 0x0D 
     #d 0x00
 
 menu_upload_command_error_msg:

@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "generated_at": "2026-11-29T07:46:48Z",
+  "generated_at": "2026-11-18T08:31:09Z",
   "default_target": "current",
   "targets": [
     {
       "id": "current",
-      "kernel_version": "v1.4.59",
+      "kernel_version": "v1.4.60",
       "label": "Latest",
       "base_path": "roms/apps/current",
       "catalog_path": "roms/apps/current/asm",
