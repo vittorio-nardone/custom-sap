@@ -177,6 +177,7 @@ if [ -z "${KERNEL_ABI}" ] && [ -d "$CH376_STICK" ]; then
         "BIN/DISASM.BIN:disasm.bin"
         "GAMES/HELLO.BIN:helloworld.bin"
         "GAMES/HANGMAN.BIN:hangman.bin"
+        "GAMES/TETRIS.BIN:tetris.bin"
     )
     for mapping in "${CH376_COPIES[@]}"; do
         dest="${mapping%%:*}"
