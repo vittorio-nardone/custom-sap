@@ -4,9 +4,25 @@ Piano di implementazione per un firmware VGA32 unico (testo + grafica magra + Wi
 e un protocollo seriale **Otto Link** multiplexato con VT100.  
 Niente codice di prodotto finché le ipotesi sotto non sono validate su hardware.
 
-**Stato:** bozza di design (nessuna implementazione).  
+**Stato:** piano + spike Fase 0 sul branch (nessun firmware di prodotto ancora).  
+**Branch:** `cursor/otto-link-implementation-plan-6f99`  
 **Contesto correlato:** `devices/vga32/` (OttoTerminal + FabGL text-only oggi),
 CHIP-8 VT100 su branch/PR separata, discussione modalità grafica / banda 115200.
+
+### Decisioni di design (congelate per gli spike)
+
+| Tema | Scelta |
+|------|--------|
+| Shell Otto | Sempre **VT100** (comportamento attuale) |
+| Grafica | Sessione su richiesta; canvas pixel, non terminale mistoolto |
+| Risoluzione target | **256×192 @ 4 colori**, scalata a timing VGA (es. 640×480) |
+| Wi‑Fi | Obiettivo: **sempre disponibile** anche in grafica (Path U); Path B se H1/H3 falliscono |
+| FabGL | Non obbligatorio a regime; spike B/C/E lo usano come gate pragmatico |
+| Seriale | 115200 8N1 ACIA #1; enter Link `ESC [ ? 7700 h`; exit `LINK.EXIT` |
+| Frame | `A5 5A \| VER/FLAGS \| CH \| CMD \| SEQ \| LEN \| PAYLOAD \| XOR` |
+| Canali | LINK `0x00`, DISP `0x01`, INPUT `0x02`, NET `0x03` |
+| NET | Disponibile in testo e grafica **se** H5; altrimenti solo text surface |
+| CHIP-8 | Primo client naturale (64×32 / `XOR_SPRITE`); oggi è VT100 su altro branch |
 
 ---
 

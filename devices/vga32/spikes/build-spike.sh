@@ -35,8 +35,10 @@ find_arduino_cli() {
 ARDUINO_CLI="$(find_arduino_cli)"
 
 list_spikes() {
-  find "$SCRIPT_DIR" -mindepth 1 -maxdepth 1 -type d -name 'spike_*' -printf '%f\n' 2>/dev/null \
-    | sort || ls -1 "$SCRIPT_DIR" | grep '^spike_' || true
+  for d in "$SCRIPT_DIR"/spike_*; do
+    [[ -d "$d" ]] || continue
+    basename "$d"
+  done | sort
 }
 
 usage() {
