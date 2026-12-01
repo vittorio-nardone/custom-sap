@@ -4,8 +4,9 @@ Piano di implementazione per un firmware VGA32 unico (testo + grafica magra + Wi
 e un protocollo seriale **Otto Link** multiplexato con VT100.  
 Niente codice di prodotto finché le ipotesi sotto non sono validate su hardware.
 
-**Stato:** Fase 0 chiusa (**Path U**); Fase 1 spec in `docs/otto-link-protocol.md`.  
-Risultati lab: `docs/otto-link-spike-results.md`. Nessun firmware di prodotto ancora.  
+**Stato:** Fase 0 chiusa (**Path U**); Fase 1 spec OK; Fase 2 avviata in OttoTerminal  
+(session Link + FB off-screen; canvas VGA on-screen ancora TODO).  
+Risultati lab: `docs/otto-link-spike-results.md`. Spec: `docs/otto-link-protocol.md`.  
 **Branch:** `cursor/otto-link-implementation-plan-6f99`  
 **Contesto correlato:** `devices/vga32/` (OttoTerminal + FabGL text-only oggi),
 CHIP-8 VT100 su branch/PR separata, discussione modalità grafica / banda 115200.
@@ -203,8 +204,11 @@ Solo con H5 (o NET-only in text):
 - [x] Scrivere `docs/otto-link-spike-results.md` + scelta **Path U**  
 - [x] **Fase 1** — spec protocollo v0 byte-level (`docs/otto-link-protocol.md`)  
 - [ ] **Fase 2** — firmware Path U  
+  - [x] Framing + session in OttoTerminal (`otto_link*`, enter/exit/PING, DISP FB RAM, INPUT, NET)  
+  - [ ] Canvas scanout on-screen (VGA4 / surface switch)  
+  - [ ] F1/F10/F11 behaviour polish in Link/gfx  
 - [ ] **Fase 3** — libreria Otto + CHIP-8 backend  
-- [ ] **Fase 4** — NET (H5 GO — in scope Path U)  
+- [ ] **Fase 4** — NET (H5 GO — in scope Path U; STATUS/HTTP already in session)  
 - [ ] **Fase 5** — docs e regressione  
 
 ---

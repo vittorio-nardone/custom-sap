@@ -71,10 +71,22 @@ minicom -D /dev/cu.usbserial-XXXX -b 115200
 Disable with `OTTO_USB_MIRROR 0` in `otto_config.h`. PS/2 keyboard defaults to
 **Italian** layout (`fabgl::ItalianLayout`).
 
-## Otto Link spikes (Fase 0)
+## Otto Link (Path U)
 
-Validation sketches (heap / VGA4 viewport / surface switch / serial framing / NET+gfx)
-live in [`spikes/`](spikes/README.md). See also [`docs/otto-link-plan.md`](../../docs/otto-link-plan.md).
+Protocol: [`docs/otto-link-protocol.md`](../../docs/otto-link-protocol.md).  
+Fase 0 results: [`docs/otto-link-spike-results.md`](../../docs/otto-link-spike-results.md).
+
+**OttoTerminal (Fase 2 in progress):** with `OTTO_LINK=1` (default):
+
+- Enter from Otto: CSI `ESC [ ? 7700 h` → `LINK.HELLO`
+- While active: binary frames on ACIA #1; footer shows `Otto Link`
+- `LINK.PING`/`PONG`, `LINK.EXIT`, `DISP.*` (off-screen 256×192 FB in SPIRAM),
+  `INPUT.KEY` from PS/2, `NET.STATUS` / `NET.HTTP_REQ` (deferred GET)
+- Lab USB: `OTTO_LINK_USB_LAB=1` — type `!` on USB Serial to enter; host helper:
+  `python scripts/python/otto_link_spike_host.py --port … bang|ping|exit`
+- Canvas scanout (VGA4 on-screen) still pending — FB is updated in RAM only for now
+
+Spikes remain under [`spikes/`](spikes/README.md).
 
 ## Build / flash
 

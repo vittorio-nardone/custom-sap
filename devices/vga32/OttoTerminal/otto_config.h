@@ -60,3 +60,12 @@
 #ifndef OTTO_USB_MIRROR_BAUD
 #define OTTO_USB_MIRROR_BAUD 115200
 #endif
+
+// Otto Link (Path U): CSI ?7700h enter / binary frames on ACIA #1.
+#ifndef OTTO_LINK
+#define OTTO_LINK 1
+#endif
+// Lab: USB '!' enters Link; USB RX feeds frames while active (no Otto board).
+#ifndef OTTO_LINK_USB_LAB
+#define OTTO_LINK_USB_LAB 1
+#endif
