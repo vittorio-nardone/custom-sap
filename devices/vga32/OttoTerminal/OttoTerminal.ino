@@ -2126,7 +2126,8 @@ void loop()
   ottoLinkOnLeaveCheck();
 #endif
   // Drain Otto→Terminal/Link before heavy VGA work so UART never stalls.
-  for (int i = 0; i < 8; ++i) {
+  // Burst more than 8: Link CSI+HELLO must complete before Otto's enter timeout.
+  for (int i = 0; i < 64; ++i) {
     size_t const before = ottoTermPendCount();
     ottoTermPendDrain(false);
     if (ottoTermPendCount() == 0 || ottoTermPendCount() == before)

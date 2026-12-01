@@ -35,6 +35,10 @@ otto_link_init:
 
 ; ------------------------------------------------------------
 otto_link_enter:
+    ; Up to 3 CSI attempts — VGA32 may still be draining the soft RX queue.
+    lda 0x03
+    sta OL_TMP2
+.enter_attempt:
     jsr otto_link_init
     lda 0x1B
     jsr ACIA_SEND_CHAR
@@ -53,7 +57,18 @@ otto_link_enter:
     lda "h"
     jsr ACIA_SEND_CHAR
 
-    lda 0x40
+    ; ~30 ms settle so VGA32 loop can parse CSI and TX HELLO.
+    ldx 0x60
+.enter_delay_x:
+    ldy 0xFF
+.enter_delay_y:
+    dey
+    bne .enter_delay_y
+    dex
+    bne .enter_delay_x
+
+    ; Wait for HELLO (~2–3 s wall time via poll spins).
+    lda 0xC0
     sta OL_WAIT_HI
 .enter_outer:
     lda 0xFF
@@ -77,6 +92,9 @@ otto_link_enter:
     bne .enter_inner
     dec OL_WAIT_HI
     bne .enter_outer
+
+    dec OL_TMP2
+    bne .enter_attempt
     clc
     rts
 
