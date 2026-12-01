@@ -168,10 +168,13 @@ Estendere OttoTerminal:
 
 ## Fase 3 — Lato Otto
 
-1. Piccola libreria asm/C-asm `otto_link` (send frame, rx poll, enter/exit).
-2. Opzionale: helper kernel o solo app-side all’inizio (meno rischio ABI).
-3. Adattare **CHIP-8**: backend DISP al posto del redraw VT100 (stesso core emulatore).
-4. Smoke test simulator + `--serial-device` verso spike/firmware.
+**Approccio A (scelto):** libreria **sorgente condivisa** `lib/otto_link/` inclusa dalle app  
+(non in kernel ROM — evita churn ABI EEPROM). Una sola implementazione del framing.
+
+1. [x] Lib asm `otto_link` (consts + send/poll/enter/exit/ping/DISP helpers + selftest).
+2. [x] Smoke `apps/otto_link_smoke.asm` (offline XOR; live se peer VGA32).
+3. [ ] Adattare **CHIP-8**: backend DISP al posto del redraw VT100 (include la lib).
+4. [ ] Smoke live: simulator/`--serial-device` o hardware verso OttoTerminal Link.
 
 ---
 
@@ -208,6 +211,8 @@ Solo con H5 (o NET-only in text):
   - [ ] Canvas scanout on-screen (VGA4 / surface switch)  
   - [ ] F1/F10/F11 behaviour polish in Link/gfx  
 - [ ] **Fase 3** — libreria Otto + CHIP-8 backend  
+  - [x] `lib/otto_link/` shared sources (approach A) + `otto_link_smoke`  
+  - [ ] CHIP-8 DISP backend  
 - [ ] **Fase 4** — NET (H5 GO — in scope Path U; STATUS/HTTP already in session)  
 - [ ] **Fase 5** — docs e regressione  
 

@@ -285,8 +285,8 @@ PING payload `70 69 6E 67` (`"ping"`), `SEQ=1`:
 
 ```text
 Body: 10 00 03 01 04 70 69 6E 67
-XOR:  10^00^03^01^04^70^69^6E^67 = 0x26
-A5 5A 10 00 03 01 04 70 69 6E 67 26
+XOR:  10^00^03^01^04^70^69^6E^67 = 0x06
+A5 5A 10 00 03 01 04 70 69 6E 67 06
 ```
 
 PONG: same CH/CMD=`0x04`, same payload, VGA32’s next SEQ.
