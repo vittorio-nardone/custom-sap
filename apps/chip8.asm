@@ -1348,6 +1348,8 @@ try_finish_wait_key:
 ; Input
 ; =====================================================
 poll_input:
+    lda link_mode
+    bne poll_input_link
     ; One char per frame so scripted input is not drained in a burst
     lda ACIA_CONTROL_STATUS_ADDR
     bit ACIA_STATUS_REG_RECEIVE_DATA_REGISTER_FULL
@@ -1355,6 +1357,27 @@ poll_input:
     lda ACIA_RW_DATA_ADDR
     jsr handle_key
 .done:
+    rts
+
+; Link path: consume INPUT.KEY_ASCII (ignore other frames / key-ups).
+poll_input_link:
+.pil_next:
+    jsr otto_link_poll
+    bcc .pil_done
+    lda OL_CH
+    cmp OL_CH_INPUT
+    bne .pil_next
+    lda OL_CMD
+    cmp OL_INPUT_KEY_ASCII
+    bne .pil_next
+    lda OL_LEN
+    cmp 0x02
+    bcc .pil_next
+    lda OL_PAYLOAD + 1          ; down flag
+    beq .pil_next               ; ignore releases (edge-latched keys)
+    lda OL_PAYLOAD              ; ascii
+    jsr handle_key
+.pil_done:
     rts
 
 handle_key:

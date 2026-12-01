@@ -115,6 +115,14 @@ void OttoLinkSession::sendKey(uint8_t vkey, bool down)
   txFrame(OttoLink::CH_INPUT, OttoLink::INPUT_KEY, pl, 2);
 }
 
+void OttoLinkSession::sendKeyAscii(uint8_t ascii, bool down)
+{
+  if (!m_active || ascii == 0)
+    return;
+  uint8_t pl[2] = { ascii, down ? (uint8_t)1 : (uint8_t)0 };
+  txFrame(OttoLink::CH_INPUT, OttoLink::INPUT_KEY_ASCII, pl, 2);
+}
+
 void OttoLinkSession::poll()
 {
   if (!m_active || !m_httpPending)

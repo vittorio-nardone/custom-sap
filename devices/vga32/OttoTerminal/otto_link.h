@@ -29,7 +29,8 @@ static constexpr uint8_t DISP_CLEAR      = 0x02;
 static constexpr uint8_t DISP_FB         = 0x03;
 static constexpr uint8_t DISP_XOR_SPRITE = 0x04;
 
-static constexpr uint8_t INPUT_KEY = 0x01;
+static constexpr uint8_t INPUT_KEY       = 0x01;
+static constexpr uint8_t INPUT_KEY_ASCII = 0x02;
 
 static constexpr uint8_t NET_STATUS    = 0x01;
 static constexpr uint8_t NET_HTTP_REQ  = 0x02;

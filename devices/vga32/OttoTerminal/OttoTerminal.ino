@@ -2084,6 +2084,12 @@ void setup()
     if (s_link.active()) {
       if (vkItem->vk != VirtualKey::VK_NONE)
         s_link.sendKey((uint8_t)vkItem->vk, vkItem->down);
+      // Apps (CHIP-8) consume KEY_ASCII; ESC has no ASCII in FabGL.
+      uint8_t asc = vkItem->ASCII;
+      if (vkItem->vk == VirtualKey::VK_ESCAPE)
+        asc = 0x1B;
+      if (asc)
+        s_link.sendKeyAscii(asc, vkItem->down);
       vkItem->vk    = VirtualKey::VK_NONE;
       vkItem->ASCII = 0;
       return;
@@ -2118,7 +2124,15 @@ void loop()
 #if OTTO_LINK
   s_link.poll();
   ottoLinkOnLeaveCheck();
-
+#endif
+  // Drain Otto→Terminal/Link before heavy VGA work so UART never stalls.
+  for (int i = 0; i < 8; ++i) {
+    size_t const before = ottoTermPendCount();
+    ottoTermPendDrain(false);
+    if (ottoTermPendCount() == 0 || ottoTermPendCount() == before)
+      break;
+  }
+#if OTTO_LINK
   // Path U canvas: VGA4 while Link gfxMode; restore text console otherwise.
   if (s_link.active() && s_link.gfxMode()) {
     if (!ottoLinkGfxActive()) {
@@ -2128,6 +2142,22 @@ void loop()
       }
     } else if (s_link.takeFbDirty()) {
       ottoLinkGfxPresent(s_link.fb());
+    }
+    // Terminal is ended in gfx mode — poll PS/2 directly for INPUT frames.
+    if (ottoLinkGfxActive()) {
+      auto * kb = PS2Controller.keyboard();
+      if (kb) {
+        VirtualKeyItem item{};
+        while (kb->getNextVirtualKey(&item, 0)) {
+          if (item.vk != VirtualKey::VK_NONE)
+            s_link.sendKey((uint8_t)item.vk, item.down);
+          uint8_t asc = item.ASCII;
+          if (item.vk == VirtualKey::VK_ESCAPE)
+            asc = 0x1B;
+          if (asc)
+            s_link.sendKeyAscii(asc, item.down);
+        }
+      }
     }
   } else if (ottoLinkGfxActive()) {
     ottoLinkGfxLeave(&DisplayController, &Terminal, ottoSettingsFont());
@@ -2144,13 +2174,6 @@ void loop()
       drawStatusBar(true);
   }
 #endif
-  // Drain Otto→Terminal promptly; spin briefly while the soft queue is hot.
-  for (int i = 0; i < 8; ++i) {
-    size_t const before = ottoTermPendCount();
-    ottoTermPendDrain(false);
-    if (ottoTermPendCount() == 0 || ottoTermPendCount() == before)
-      break;
-  }
   // getCursorPos briefly gates Terminal painting (s_serialToTerm=false) but UART
   // keeps draining into the soft pending queue.
   if (!s_uiBusy && (now - last > 3000)) {

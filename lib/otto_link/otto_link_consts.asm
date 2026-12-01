@@ -25,6 +25,9 @@
 #const OL_DISP_FB       = 0x03
 #const OL_DISP_XOR_SPRITE = 0x04
 
+#const OL_INPUT_KEY       = 0x01
+#const OL_INPUT_KEY_ASCII = 0x02
+
 #const OL_NET_STATUS    = 0x01
 #const OL_NET_HTTP_REQ  = 0x02
 #const OL_NET_HTTP_RESP = 0x03

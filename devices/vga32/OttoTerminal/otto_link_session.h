@@ -34,8 +34,10 @@ public:
   /** While Link: feed Otto RX byte; handles frames. */
   void feedLink(uint8_t c);
 
-  /** Send INPUT.KEY (PS/2). */
+  /** Send INPUT.KEY (FabGL virtual key). */
   void sendKey(uint8_t vkey, bool down);
+  /** Send INPUT.KEY_ASCII (printable / ESC as 0x1B). */
+  void sendKeyAscii(uint8_t ascii, bool down);
 
   /** Deferred NET.HTTP_REQ work (call from loop). */
   void poll();
