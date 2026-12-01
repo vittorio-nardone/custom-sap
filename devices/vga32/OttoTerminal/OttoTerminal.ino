@@ -13,6 +13,10 @@
 #include "otto_settings.h"
 #include "otto_wifi.h"
 #include "otto_xmodem_send.h"
+#if OTTO_LINK
+#include "otto_link_session.h"
+#include "otto_link_gfx.h"
+#endif
 
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
@@ -59,8 +63,42 @@ static volatile bool   s_uiBusy         = false;  // F1 help or F10 menu open
 static volatile bool   s_serialToTerm   = true;   // Otto UART -> Terminal (filtered)
 static volatile bool   s_muteSerialSend = false;  // block Terminal->Otto during FabGL queries
 
+#if OTTO_LINK
+static OttoLinkSession s_link;
+static bool            s_linkNeedFooter = false;
+
+static void ottoLinkTxBytes(uint8_t const * data, size_t len, void * /*ctx*/)
+{
+  for (size_t i = 0; i < len; ++i) {
+    SerialPort.send(data[i]);
+#if OTTO_USB_MIRROR
+    Serial.write(data[i]);
+#endif
+  }
+}
+
+static void ottoLinkEnter()
+{
+  if (s_uiBusy)
+    return;
+  s_link.enter();
+  s_linkNeedFooter = true;
+}
+
+static void ottoLinkOnLeaveCheck()
+{
+  // EXIT handled inside session; refresh footer when we notice leave.
+  static bool wasActive = false;
+  bool now = s_link.active();
+  if (wasActive && !now)
+    s_linkNeedFooter = true;
+  wasActive = now;
+}
+#endif
+
 #if OTTO_USB_MIRROR
 static QueueHandle_t   s_usbMirrorQueue = nullptr;
+static bool            ottoTermPendPush(uint8_t value);
 
 static void ottoUsbMirrorInit()
 {
@@ -94,7 +132,7 @@ static void ottoUsbMirrorPump()
   while (xQueueReceive(s_usbMirrorQueue, &b, 0) == pdTRUE)
     Serial.write(b);
 
-  // USB console typing -> Otto. Skip while F1/F10/F11 UI or FabGL mute.
+  // USB RX: either Otto ACIA TX (sim on CDC) or local typing into Otto.
   while (Serial.available() > 0) {
     int const ch = Serial.read();
     if (ch < 0)
@@ -102,9 +140,26 @@ static void ottoUsbMirrorPump()
     if (s_muteSerialSend || s_uiBusy)
       continue;
     uint8_t c = (uint8_t)ch;
+#if OTTO_LINK && OTTO_LINK_USB_LAB
+    if (s_link.active()) {
+      s_link.feedLink(c);
+      continue;
+    }
+    if (c == '!') {
+      ottoLinkEnter();
+      continue;
+    }
+#endif
+#if OTTO_USB_AS_ACIA
+    // simulate.py --serial-device: host writes are Otto→Terminal.
+    if (c == 0x0A)
+      c = 0x0D;
+    (void)ottoTermPendPush(c);
+#else
     if (c == 0x0A)  // LF -> CR (same as simulate.py keyboard path)
       c = 0x0D;
     SerialPort.send(c);
+#endif
   }
 }
 #endif
@@ -182,6 +237,17 @@ static void ottoSerialRingPush(uint8_t value);
 static void ottoTermPendDrain(bool fromISR)
 {
   while (s_ottoTermPendTail != s_ottoTermPendHead) {
+#if OTTO_LINK
+    // Always dequeue while Link is active (binary must not stall in the ring).
+    if (s_link.active()) {
+      size_t const t = s_ottoTermPendTail;
+      uint8_t const v = s_ottoTermPend[t];
+      s_ottoTermPendTail = (t + 1) & (kOttoTermPendCap - 1);
+      s_link.feedLink(v);
+      ottoLinkOnLeaveCheck();
+      continue;
+    }
+#endif
     if (!s_serialToTerm)
       return;
     if (Terminal.availableForWrite(fromISR) <= 0)
@@ -265,6 +331,18 @@ static void ottoFilterVtToTerminal(uint8_t c, bool fromISR)
   }
 
   // Final byte (or invalid) — emit / rewrite then reset
+#if OTTO_LINK
+  if (c >= 0x40 && c <= 0x7E && priv && c == 'h' && plen == 4 &&
+      params[0] == '7' && params[1] == '7' && params[2] == '0' && params[3] == '0') {
+    // CSI ?7700h — Otto Link enter (do not paint)
+    st   = ST_NORM;
+    plen = 0;
+    priv = false;
+    if (!fromISR)
+      ottoLinkEnter();
+    return;
+  }
+#endif
   if (c >= 0x40 && c <= 0x7E && !priv && c == 'r') {
     // DECSTBM: clamp bottom to rows-1 so the footer never scrolls.
     int top = 0, down = 0;
@@ -513,6 +591,12 @@ static void drawTerminalFooter(bool restoreCursor)
   char bar[96];
   if (s_uiBusy && s_uiFooter[0]) {
     snprintf(bar, sizeof(bar), "%s", s_uiFooter);
+#if OTTO_LINK
+  } else if (s_link.active()) {
+    snprintf(bar, sizeof(bar),
+             " %s | Otto Link%s | EXIT to return ",
+             OTTO_APP_NAME, s_link.gfxMode() ? " GFX" : "");
+#endif
   } else {
     snprintf(bar, sizeof(bar),
              " %s v%u | F1 Help - F10 Upload - F11 Settings ",
@@ -1846,6 +1930,8 @@ static void drawHelpPage()
   helpWriteLine(row++, line);
   helpWriteLine(row++, "   Body            Otto serial (bright white on black)");
   helpWriteLine(row++, "   Footer          UI chrome on last row (colors in F11)");
+  helpWriteLine(row++, "   Otto Link       CSI ?7700h from Otto → binary frames");
+  helpWriteLine(row++, "                   DISP.MODE 1 shows 256x192 VGA4 canvas");
   helpWriteLine(row++, "");
 
   helpWriteLine(row++, " UART to Otto (ACIA #1, level shifter required)");
@@ -1993,6 +2079,15 @@ void setup()
       vkItem->ASCII = 0;  // else FabGL still sends the key to Otto via onSend
       return;
     }
+#if OTTO_LINK
+    if (s_link.active()) {
+      if (vkItem->vk != VirtualKey::VK_NONE)
+        s_link.sendKey((uint8_t)vkItem->vk, vkItem->down);
+      vkItem->vk    = VirtualKey::VK_NONE;
+      vkItem->ASCII = 0;
+      return;
+    }
+#endif
     if (vkItem->CTRL || vkItem->LALT || vkItem->RALT || !vkItem->down)
       return;
     if (vkItem->vk == VirtualKey::VK_F1) {
@@ -2006,6 +2101,10 @@ void setup()
       startSettings();
     }
   };
+
+#if OTTO_LINK
+  s_link.begin(ottoLinkTxBytes, nullptr);
+#endif
 }
 
 void loop()
@@ -2014,6 +2113,35 @@ void loop()
   uint32_t const now = millis();
 #if OTTO_USB_MIRROR
   ottoUsbMirrorPump();
+#endif
+#if OTTO_LINK
+  s_link.poll();
+  ottoLinkOnLeaveCheck();
+
+  // Path U canvas: VGA4 while Link gfxMode; restore text console otherwise.
+  if (s_link.active() && s_link.gfxMode()) {
+    if (!ottoLinkGfxActive()) {
+      if (ottoLinkGfxEnter(&DisplayController, &Terminal)) {
+        ottoLinkGfxPresent(s_link.fb());
+        s_link.takeFbDirty();
+      }
+    } else if (s_link.takeFbDirty()) {
+      ottoLinkGfxPresent(s_link.fb());
+    }
+  } else if (ottoLinkGfxActive()) {
+    ottoLinkGfxLeave(&DisplayController, &Terminal, ottoSettingsFont());
+    ottoInstallSerialBridge();
+    SerialPortTerminalConnector.connect(&SerialPort, &Terminal);
+    clearScreenBlack();
+    setupScrollingForFooter();
+    s_linkNeedFooter = true;
+  }
+
+  if (s_linkNeedFooter) {
+    s_linkNeedFooter = false;
+    if (!s_uiBusy && !ottoLinkGfxActive())
+      drawStatusBar(true);
+  }
 #endif
   // Drain Otto→Terminal promptly; spin briefly while the soft queue is hot.
   for (int i = 0; i < 8; ++i) {
@@ -2026,7 +2154,10 @@ void loop()
   // keeps draining into the soft pending queue.
   if (!s_uiBusy && (now - last > 3000)) {
     last = now;
-    drawStatusBar(true);
+#if OTTO_LINK
+    if (!s_link.active() && !ottoLinkGfxActive())
+#endif
+      drawStatusBar(true);
   }
   vTaskDelay((ottoTermPendCount() > 0 ? 1 : 20) / portTICK_PERIOD_MS);
 }

@@ -71,6 +71,25 @@ minicom -D /dev/cu.usbserial-XXXX -b 115200
 Disable with `OTTO_USB_MIRROR 0` in `otto_config.h`. PS/2 keyboard defaults to
 **Italian** layout (`fabgl::ItalianLayout`).
 
+## Otto Link (Path U)
+
+Protocol: [`docs/otto-link-protocol.md`](../../docs/otto-link-protocol.md).  
+Fase 0 results: [`docs/otto-link-spike-results.md`](../../docs/otto-link-spike-results.md).
+
+**OttoTerminal (Fase 2 in progress):** with `OTTO_LINK=1` (default):
+
+- Enter from Otto: CSI `ESC [ ? 7700 h` → `LINK.HELLO`
+- While active: binary frames on ACIA #1; footer shows `Otto Link`
+- `LINK.PING`/`PONG`, `LINK.EXIT`, `DISP.*` (off-screen 256×192 FB in SPIRAM),
+  `INPUT.KEY` from PS/2, `NET.STATUS` / `NET.HTTP_REQ` (deferred GET)
+- Lab USB: `OTTO_LINK_USB_LAB=1` — type `!` on USB Serial to enter; host helper:
+  `python scripts/python/otto_link_spike_host.py --port … bang|ping|exit`
+- On `DISP.MODE=1`: switches to **VGA4 256×192** canvas (`otto_link_gfx`); `LINK.EXIT` restores text
+- Lab: `OTTO_USB_AS_ACIA=1` treats USB CDC RX as Otto TX (for `simulate.py --serial-device`)
+
+Spikes remain under [`spikes/`](spikes/README.md). Host helper:
+`python scripts/python/otto_link_spike_host.py --port … bang|ping|disp-mode|disp-clear|disp-xor|exit`
+
 ## Build / flash
 
 Requires Arduino ESP32 core **2.0.17**, FabGL, `arduino-cli`. Partition: **huge_app**.
