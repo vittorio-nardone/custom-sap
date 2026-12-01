@@ -4,7 +4,7 @@
 ; =====================================================
 ; Runs classic CHIP-8 programs on Otto via serial VT100.
 ; If VGA32 answers Otto Link HELLO, display switches to DISP FB
-; (64×32 into the 256×192 canvas, colour index 3 = on).
+; (64×32 scaled 4× → 256×128 centered on 256×192, colour 3 = on).
 ;
 ; Lib: lib/otto_link/ (approach A shared sources)
 ;
@@ -1660,17 +1660,73 @@ redraw_dirty_link:
     bne .rdl_row
     rts
 
-; Pack one CHIP-8 row into DISP.FB (x=0,y=row,w=64,h=1).
-; copy_len = nibble count in pack_out (0..3); bit_i = bit in source byte.
+; CHIP-8 row → DISP.FB at 4× scale (256×4 strip, centered: y = 32 + row*4).
+; w=256 does not fit u8, so each scanline is two frames (x=0/128, w=128).
 draw_row_link:
+    lda row_y
+    asl a
+    asl a
+    clc
+    adc 0x20
+    sta draw_y                  ; canvas y base
+    lda 0x00
+    sta sprite_row              ; 0..3 vertical repeats
+.drl_strip:
+    jsr draw_row_link_pack      ; OL_PAYLOAD+4 = 64 bytes (256 px)
+
+    ; left: x=0, w=128, pixels[0..31]
     lda 0x00
     sta OL_PAYLOAD
-    lda row_y
+    lda draw_y
+    clc
+    adc sprite_row
     sta OL_PAYLOAD + 1
-    lda DISP_W
+    lda 0x80
     sta OL_PAYLOAD + 2
     lda 0x01
     sta OL_PAYLOAD + 3
+    lda 0x24                    ; 4 + 32
+    sta OL_LEN
+    lda OL_CH_DISP
+    sta OL_CH
+    lda OL_DISP_FB
+    sta OL_CMD
+    jsr otto_link_tx
+
+    ; right: x=128, move pixels[32..63] down to +4
+    ldx 0x00
+.drl_rcopy:
+    lda OL_PAYLOAD + 36,x       ; +4 + 32
+    sta OL_PAYLOAD + 4,x
+    inx
+    cpx 0x20
+    bne .drl_rcopy
+    lda 0x80
+    sta OL_PAYLOAD
+    lda draw_y
+    clc
+    adc sprite_row
+    sta OL_PAYLOAD + 1
+    lda 0x80
+    sta OL_PAYLOAD + 2
+    lda 0x01
+    sta OL_PAYLOAD + 3
+    lda 0x24
+    sta OL_LEN
+    lda OL_CH_DISP
+    sta OL_CH
+    lda OL_DISP_FB
+    sta OL_CMD
+    jsr otto_link_tx
+
+    inc sprite_row
+    lda sprite_row
+    cmp 0x04
+    bne .drl_strip
+    rts
+
+; Pack CHIP-8 row_y → OL_PAYLOAD+4 (64 bytes). Each pixel → 4× colour 0/3.
+draw_row_link_pack:
     lda row_y
     asl a
     asl a
@@ -1680,29 +1736,34 @@ draw_row_link:
     sta col_x
     sta pack_out
     sta copy_len
-.drl_bytes:
+.drlp_bytes:
     ldx byte_i
     lda display,x
     sta pix_byte
     lda 0x00
     sta bit_i
-.drl_bits:
-    lda pack_out
-    asl a
-    asl a
-    sta pack_out
+.drlp_bits:
     lda pix_byte
     and 0x80
-    beq .drl_off
+    beq .drlp_off
+    lda 0x03
+    jmp .drlp_col
+.drlp_off:
+    lda 0x00
+.drlp_col:
+    sta pix_mask
+    lda 0x04
+    sta tmp0
+.drlp_hrep:
     lda pack_out
-    ora 0x03
+    asl a
+    asl a
+    ora pix_mask
     sta pack_out
-.drl_off:
     inc copy_len
     lda copy_len
     cmp 0x04
-    bne .drl_nobyte
-    ; emit packed byte to OL_PAYLOAD+4+col_x
+    bne .drlp_hnxt
     ldx col_x
     lda pack_out
     sta OL_PAYLOAD + 4,x
@@ -1711,25 +1772,21 @@ draw_row_link:
     lda 0x00
     sta pack_out
     sta copy_len
-.drl_nobyte:
+.drlp_hnxt:
+    dec tmp0
+    bne .drlp_hrep
     lda pix_byte
     asl a
     sta pix_byte
     inc bit_i
     lda bit_i
     cmp 0x08
-    bne .drl_bits
+    bne .drlp_bits
     inc byte_i
     lda col_x
-    cmp 0x10                ; 64 pixels / 4 = 16 bytes
-    bcc .drl_bytes
-    lda 0x14                ; 4 header + 16 pixels
-    sta OL_LEN
-    lda OL_CH_DISP
-    sta OL_CH
-    lda OL_DISP_FB
-    sta OL_CMD
-    jmp otto_link_tx
+    cmp 0x40
+    bcc .drlp_bytes
+    rts
 
 ; Draw display row row_y (64 chars) — VT100
 draw_row:
