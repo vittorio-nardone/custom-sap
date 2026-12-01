@@ -73,6 +73,8 @@ private:
   uint8_t * m_fb = nullptr;
   uint32_t m_httpBytes = 0;
   uint32_t m_httpMs = 0;
+  uint32_t m_helloBurstUntil = 0;
+  uint32_t m_helloLastMs = 0;
 
   OttoLink::FrameParser m_rx;
   OttoLink::EnterCsi    m_enter;

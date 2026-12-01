@@ -1,7 +1,7 @@
 ; @load-address 0x8400
 ; =====================================================
-; Otto CHIP-8 v3 — VT100 + Otto Link DISP
-; Binary: roms/apps/.../asm/chip8-v3.bin (versioned name for WiFi cache bust)
+; Otto CHIP-8 v4 — VT100 + Otto Link DISP
+; Binary: roms/apps/.../asm/chip8-v4.bin (versioned name for WiFi cache bust)
 ; =====================================================
 ; Runs classic CHIP-8 programs on Otto via serial VT100.
 ; If VGA32 answers Otto Link HELLO, display switches to DISP FB
@@ -414,6 +414,15 @@ run_emulator:
     lda link_mode
     bne .skip_vt_frame
     jsr draw_static_frame
+    ; Fail note after banner (try_link message was erased by draw_static_frame).
+    ldd 36
+    lde 2
+    jsr VT100_CURSOR_POSITION
+    jsr VT100_FG_RED
+    ldd link_fail_msg[15:8]
+    lde link_fail_msg[7:0]
+    jsr ACIA_SEND_STRING
+    jsr VT100_TEXT_RESET
 .skip_vt_frame:
     jsr redraw_all
 
@@ -1632,15 +1641,6 @@ try_link_session:
     jsr otto_link_exit
     lda 0x00
     sta link_mode
-    ; Visible on VT100 so we know canvas was NOT armed.
-    ldd 1
-    lde 2
-    jsr VT100_CURSOR_POSITION
-    jsr VT100_FG_RED
-    ldd link_fail_msg[15:8]
-    lde link_fail_msg[7:0]
-    jsr ACIA_SEND_STRING
-    jsr VT100_TEXT_RESET
     rts
 
 end_link_session:

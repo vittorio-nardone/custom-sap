@@ -35,7 +35,7 @@ otto_link_init:
 
 ; ------------------------------------------------------------
 otto_link_enter:
-    ; Up to 3 CSI attempts — VGA32 may still be draining the soft RX queue.
+    ; CSI then wait HELLO; if HELLO missed but VGA32 did enter, PING/PONG still confirms.
     lda 0x03
     sta OL_TMP2
 .enter_attempt:
@@ -57,8 +57,8 @@ otto_link_enter:
     lda "h"
     jsr ACIA_SEND_CHAR
 
-    ; ~30 ms settle so VGA32 loop can parse CSI and TX HELLO.
-    ldx 0x60
+    ; ~50 ms for VGA32 to drain CSI and arm Link.
+    ldx 0xA0
 .enter_delay_x:
     ldy 0xFF
 .enter_delay_y:
@@ -67,31 +67,37 @@ otto_link_enter:
     dex
     bne .enter_delay_x
 
-    ; Wait for HELLO (~2–3 s wall time via poll spins).
-    lda 0xC0
-    sta OL_WAIT_HI
-.enter_outer:
-    lda 0xFF
+    ; Wall-clock wait for HELLO via 10 Hz timer (~1.5 s).
+    lda INT_TIMER_COUNTER_LSB
     sta OL_WAIT_LO
-.enter_inner:
+    lda 0x10                    ; 16 ticks
+    sta OL_WAIT_HI
+.enter_hello_wait:
     jsr otto_link_poll
-    bcc .enter_next
+    bcc .enter_hello_tick
     lda OL_CH
     cmp OL_CH_LINK
-    bne .enter_next
+    bne .enter_hello_tick
     lda OL_CMD
     cmp OL_LINK_HELLO
-    bne .enter_next
+    bne .enter_hello_tick
+.enter_ok:
     lda OL_FLAGS
     ora OL_F_ACTIVE
     sta OL_FLAGS
     sec
     rts
-.enter_next:
-    dec OL_WAIT_LO
-    bne .enter_inner
+.enter_hello_tick:
+    lda INT_TIMER_COUNTER_LSB
+    cmp OL_WAIT_LO
+    beq .enter_hello_wait
+    sta OL_WAIT_LO
     dec OL_WAIT_HI
-    bne .enter_outer
+    bne .enter_hello_wait
+
+    ; HELLO lost — probe with PING (works if CSI already put VGA32 in Link).
+    jsr otto_link_ping
+    bcs .enter_ok
 
     dec OL_TMP2
     bne .enter_attempt

@@ -80,6 +80,12 @@ void OttoLinkSession::enter()
       (uint8_t)(OttoLink::FB_H / 8),
   };
   txFrame(OttoLink::CH_LINK, OttoLink::LINK_HELLO, caps, sizeof(caps));
+  // Retransmit HELLO for ~1.2 s — Otto may still be finishing CSI TX / IRQ settle.
+  m_helloBurstUntil = millis() + 1200;
+  m_helloLastMs = millis();
+#if OTTO_USB_MIRROR
+  Serial.printf("\r\n[OttoLink] ENTER — HELLO burst\r\n");
+#endif
 }
 
 void OttoLinkSession::leave()
@@ -88,8 +94,12 @@ void OttoLinkSession::leave()
   m_gfxMode = false;
   m_fbDirty = false;
   m_httpPending = false;
+  m_helloBurstUntil = 0;
   m_rx.reset();
   m_enter.reset();
+#if OTTO_USB_MIRROR
+  Serial.printf("\r\n[OttoLink] LEAVE\r\n");
+#endif
 }
 
 bool OttoLinkSession::feedVt100(uint8_t c)
@@ -125,7 +135,27 @@ void OttoLinkSession::sendKeyAscii(uint8_t ascii, bool down)
 
 void OttoLinkSession::poll()
 {
-  if (!m_active || !m_httpPending)
+  if (!m_active)
+    return;
+
+  if (m_helloBurstUntil != 0) {
+    uint32_t const now = millis();
+    if (now >= m_helloBurstUntil) {
+      m_helloBurstUntil = 0;
+    } else if (now - m_helloLastMs >= 40) {
+      m_helloLastMs = now;
+      uint8_t caps[4] = {
+          (uint8_t)(OttoLink::CAP_DISP | OttoLink::CAP_INPUT | OttoLink::CAP_NET |
+                    OttoLink::CAP_XOR_SPRITE),
+          0x00,
+          (uint8_t)(OttoLink::FB_W / 8),
+          (uint8_t)(OttoLink::FB_H / 8),
+      };
+      txFrame(OttoLink::CH_LINK, OttoLink::LINK_HELLO, caps, sizeof(caps));
+    }
+  }
+
+  if (!m_httpPending)
     return;
   m_httpPending = false;
   runHttp(m_httpUrl, m_httpUrlLen);
