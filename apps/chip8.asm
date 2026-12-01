@@ -149,7 +149,10 @@ copy_src_lo:    #d 0x00
 ; =====================================================
 #addr 0x8700
 start:
+    ; Timer (CHIP-8 DT/ST) + serial RX IRQ (Otto Link HELLO / INPUT frames).
+    ; Timer-only mask left HELLO unread → VGA32 in Link, Otto in VT100 = freeze.
     lda INT_TIMER
+    ora INT_EXTINT2
     tai
     cli
 
@@ -1615,14 +1618,19 @@ try_link_session:
     lda 0x00
     sta link_mode
     jsr otto_link_enter
-    bcc .tls_done
+    bcc .tls_recover
     lda 0x01
     sta link_mode
     lda 0x01
     jsr otto_link_disp_mode
     lda 0x00
     jsr otto_link_disp_clear
-.tls_done:
+    rts
+.tls_recover:
+    ; CSI may have switched VGA32 to Link even if we missed HELLO — force EXIT.
+    jsr otto_link_exit
+    lda 0x00
+    sta link_mode
     rts
 
 end_link_session:

@@ -168,7 +168,13 @@ otto_link_tx:
 otto_link_poll:
 .pol_loop:
     jsr ACIA_PULL_FROM_BUFFER
-    bcc .pol_empty
+    bcs .pol_got
+    ; Fallback: raw ACIA RX if IRQ buffer empty (serial IRQ off / race).
+    lda ACIA_CONTROL_STATUS_ADDR
+    bit ACIA_STATUS_REG_RECEIVE_DATA_REGISTER_FULL
+    beq .pol_empty
+    lda ACIA_RW_DATA_ADDR
+.pol_got:
     jsr otto_link_rx_byte
     bcc .pol_loop
     sec
