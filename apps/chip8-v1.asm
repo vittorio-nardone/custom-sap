@@ -1,6 +1,7 @@
 ; @load-address 0x8400
 ; =====================================================
-; Otto CHIP-8 — VT100 + Otto Link DISP
+; Otto CHIP-8 v1 — VT100 + Otto Link DISP
+; Binary: roms/apps/.../asm/chip8-v1.bin (versioned name for WiFi cache bust)
 ; =====================================================
 ; Runs classic CHIP-8 programs on Otto via serial VT100.
 ; If VGA32 answers Otto Link HELLO, display switches to DISP FB
