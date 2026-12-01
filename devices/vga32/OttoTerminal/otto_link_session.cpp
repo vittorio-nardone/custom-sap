@@ -13,11 +13,19 @@ void OttoLinkSession::begin(TxFn tx, void * ctx)
   m_ctx = ctx;
   m_active = false;
   m_gfxMode = false;
+  m_fbDirty = false;
   m_httpPending = false;
   m_seq = 1;
   m_rx.reset();
   m_enter.reset();
   ensureFb();
+}
+
+bool OttoLinkSession::takeFbDirty()
+{
+  bool d = m_fbDirty;
+  m_fbDirty = false;
+  return d;
 }
 
 void OttoLinkSession::end()
@@ -58,6 +66,7 @@ void OttoLinkSession::enter()
 {
   m_active = true;
   m_gfxMode = false;
+  m_fbDirty = false;
   m_httpPending = false;
   m_rx.reset();
   m_enter.reset();
@@ -77,6 +86,7 @@ void OttoLinkSession::leave()
 {
   m_active = false;
   m_gfxMode = false;
+  m_fbDirty = false;
   m_httpPending = false;
   m_rx.reset();
   m_enter.reset();
@@ -244,20 +254,28 @@ void OttoLinkSession::handleDisp(OttoLink::Frame const & fr)
 {
   switch (fr.cmd) {
     case OttoLink::DISP_MODE:
-      if (fr.len >= 1)
+      if (fr.len >= 1) {
         m_gfxMode = (fr.payload[0] == 1);
+        if (m_gfxMode)
+          m_fbDirty = true;
+      }
       break;
     case OttoLink::DISP_CLEAR:
       fbClear(fr.len >= 1 ? fr.payload[0] : 0);
+      m_fbDirty = true;
       break;
     case OttoLink::DISP_FB:
-      if (fr.len >= 4)
+      if (fr.len >= 4) {
         fbBlit(fr.payload[0], fr.payload[1], fr.payload[2], fr.payload[3],
                fr.payload + 4);
+        m_fbDirty = true;
+      }
       break;
     case OttoLink::DISP_XOR_SPRITE:
-      if (fr.len >= 3)
+      if (fr.len >= 3) {
         fbXorSprite(fr.payload[0], fr.payload[1], fr.payload[2], fr.payload + 3);
+        m_fbDirty = true;
+      }
       break;
     default: {
       uint8_t code = OttoLink::ERR_UNKNOWN_CMD;

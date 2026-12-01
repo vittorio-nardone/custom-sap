@@ -41,6 +41,8 @@ public:
   void poll();
 
   uint8_t const * fb() const { return m_fb; }
+  /** True if DISP mutated FB since last take; clears the flag. */
+  bool takeFbDirty();
   uint32_t httpBytes() const { return m_httpBytes; }
   uint32_t httpMs() const { return m_httpMs; }
 
@@ -60,6 +62,7 @@ private:
   void *  m_ctx = nullptr;
   bool    m_active = false;
   bool    m_gfxMode = false;
+  bool    m_fbDirty = false;
   bool    m_httpPending = false;
   uint8_t m_httpUrl[200]{};
   uint8_t m_httpUrlLen = 0;

@@ -12,8 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from otto_link_framing import (  # noqa: E402
+    CH_DISP,
     CH_LINK,
     CH_NET,
+    DISP_CLEAR,
+    DISP_MODE,
+    DISP_XOR_SPRITE,
     ENTER_CSI,
     LINK_EXIT,
     LINK_PING,
@@ -86,6 +90,33 @@ def cmd_exit(ser, parser: FrameParser) -> int:
     return 0
 
 
+def cmd_disp_mode(ser, mode: int) -> int:
+    ser.write(build_frame(CH_DISP, DISP_MODE, seq=10, payload=bytes([mode & 0xFF])))
+    ser.flush()
+    time.sleep(0.2)
+    print(f"disp-mode: {mode}")
+    return 0
+
+
+def cmd_disp_clear(ser, color: int) -> int:
+    ser.write(build_frame(CH_DISP, DISP_CLEAR, seq=11, payload=bytes([color & 0x03])))
+    ser.flush()
+    time.sleep(0.1)
+    print(f"disp-clear: {color}")
+    return 0
+
+
+def cmd_disp_xor(ser) -> int:
+    # 8x8 block of solid rows at (40,40) — visible CHIP-8 style sprite
+    rows = bytes([0xFF] * 8)
+    payload = bytes([40, 40, 8]) + rows
+    ser.write(build_frame(CH_DISP, DISP_XOR_SPRITE, seq=12, payload=payload))
+    ser.flush()
+    time.sleep(0.1)
+    print("disp-xor: sprite 8x8 at (40,40)")
+    return 0
+
+
 def cmd_net_status(ser, parser: FrameParser) -> int:
     ser.write(b"!")  # spike E enters link
     time.sleep(0.2)
@@ -116,9 +147,22 @@ def main() -> int:
     p.add_argument("--baud", type=int, default=115200)
     p.add_argument(
         "command",
-        choices=["enter", "bang", "ping", "exit", "net-status", "net-http", "listen"],
+        choices=[
+            "enter",
+            "bang",
+            "ping",
+            "exit",
+            "disp-mode",
+            "disp-clear",
+            "disp-xor",
+            "net-status",
+            "net-http",
+            "listen",
+        ],
     )
     p.add_argument("--payload", default="ping", help="PING payload string")
+    p.add_argument("--mode", type=int, default=1, help="DISP.MODE value")
+    p.add_argument("--color", type=int, default=3, help="DISP.CLEAR color 0..3")
     args = p.parse_args()
 
     ser = open_serial(args.port, args.baud)
@@ -133,6 +177,12 @@ def main() -> int:
         return cmd_ping(ser, parser, args.payload.encode())
     if args.command == "exit":
         return cmd_exit(ser, parser)
+    if args.command == "disp-mode":
+        return cmd_disp_mode(ser, args.mode)
+    if args.command == "disp-clear":
+        return cmd_disp_clear(ser, args.color)
+    if args.command == "disp-xor":
+        return cmd_disp_xor(ser)
     if args.command == "net-status":
         return cmd_net_status(ser, parser)
     if args.command == "net-http":

@@ -189,8 +189,22 @@ class OttoCPU:
         if lsb > 0xFF:
             self.memory[self.TIMER_COUNTER_MSB] = (self.memory[self.TIMER_COUNTER_MSB] + 1) & 0xFF
 
+    def _pump_serial_rx_to_key(self):
+        """Move USB/UART peer bytes into KEY so autorun and ACIA ISR share one RX path."""
+        if self.serial_io is None:
+            return
+        try:
+            n = self.serial_io.in_waiting
+        except Exception:
+            return
+        if n and n > 0:
+            chunk = self.serial_io.read(n)
+            if chunk:
+                self.KEY.extend(chunk)
+
     def step(self):
         """Execute one instruction"""
+        self._pump_serial_rx_to_key()
         # Fetch
         opcode = self.memory[self.PC]
         self.IR = opcode
@@ -529,15 +543,12 @@ class OttoCPU:
                     elif address == 0x6012:
                         return 0x00
                     elif address == 0x6021:
-                        if self.serial_io != None:
-                            if self.serial_io.in_waiting > 0:
-                                return self.serial_io.read(1)[0]
+                        self._pump_serial_rx_to_key()
                         if len(self.KEY) > 0:
                             return self.KEY.pop(0)
                         return 0x00
                     elif address == 0x6020:
-                        if self.serial_io != None:
-                            return 0x03 if self.serial_io.in_waiting > 0 else 0x02
+                        self._pump_serial_rx_to_key()
                         if len(self.KEY) > 0:
                             return 0x03
                         return 0x02

@@ -84,9 +84,11 @@ Fase 0 results: [`docs/otto-link-spike-results.md`](../../docs/otto-link-spike-r
   `INPUT.KEY` from PS/2, `NET.STATUS` / `NET.HTTP_REQ` (deferred GET)
 - Lab USB: `OTTO_LINK_USB_LAB=1` — type `!` on USB Serial to enter; host helper:
   `python scripts/python/otto_link_spike_host.py --port … bang|ping|exit`
-- Canvas scanout (VGA4 on-screen) still pending — FB is updated in RAM only for now
+- On `DISP.MODE=1`: switches to **VGA4 256×192** canvas (`otto_link_gfx`); `LINK.EXIT` restores text
+- Lab: `OTTO_USB_AS_ACIA=1` treats USB CDC RX as Otto TX (for `simulate.py --serial-device`)
 
-Spikes remain under [`spikes/`](spikes/README.md).
+Spikes remain under [`spikes/`](spikes/README.md). Host helper:
+`python scripts/python/otto_link_spike_host.py --port … bang|ping|disp-mode|disp-clear|disp-xor|exit`
 
 ## Build / flash
 

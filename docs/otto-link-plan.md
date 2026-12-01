@@ -173,8 +173,8 @@ Estendere OttoTerminal:
 
 1. [x] Lib asm `otto_link` (consts + send/poll/enter/exit/ping/DISP helpers + selftest).
 2. [x] Smoke `apps/otto_link_smoke.asm` (offline XOR; live se peer VGA32).
-3. [ ] Adattare **CHIP-8**: backend DISP al posto del redraw VT100 (include la lib).
-4. [ ] Smoke live: simulator/`--serial-device` o hardware verso OttoTerminal Link.
+3. [x] **CHIP-8**: backend DISP se `otto_link_enter` ok; altrimenti VT100.
+4. [x] Live host: bang/ping/disp-mode/clear/xor/exit su OttoTerminal; sim+CDC autorun fix.
 
 ---
 
@@ -208,11 +208,11 @@ Solo con H5 (o NET-only in text):
 - [x] **Fase 1** — spec protocollo v0 byte-level (`docs/otto-link-protocol.md`)  
 - [ ] **Fase 2** — firmware Path U  
   - [x] Framing + session in OttoTerminal (`otto_link*`, enter/exit/PING, DISP FB RAM, INPUT, NET)  
-  - [ ] Canvas scanout on-screen (VGA4 / surface switch)  
-  - [ ] F1/F10/F11 behaviour polish in Link/gfx  
+  - [x] Canvas scanout on-screen (VGA4 / surface switch via `otto_link_gfx`)  
+  - [x] F1/F10/F11 skipped while Link/gfx active (keys → INPUT)  
 - [ ] **Fase 3** — libreria Otto + CHIP-8 backend  
   - [x] `lib/otto_link/` shared sources (approach A) + `otto_link_smoke`  
-  - [ ] CHIP-8 DISP backend  
+  - [x] CHIP-8 DISP backend (auto Link if HELLO; else VT100)  
 - [ ] **Fase 4** — NET (H5 GO — in scope Path U; STATUS/HTTP already in session)  
 - [ ] **Fase 5** — docs e regressione  
 

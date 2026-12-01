@@ -15,6 +15,7 @@
 #include "otto_xmodem_send.h"
 #if OTTO_LINK
 #include "otto_link_session.h"
+#include "otto_link_gfx.h"
 #endif
 
 #include <esp_heap_caps.h>
@@ -97,6 +98,7 @@ static void ottoLinkOnLeaveCheck()
 
 #if OTTO_USB_MIRROR
 static QueueHandle_t   s_usbMirrorQueue = nullptr;
+static bool            ottoTermPendPush(uint8_t value);
 
 static void ottoUsbMirrorInit()
 {
@@ -130,7 +132,7 @@ static void ottoUsbMirrorPump()
   while (xQueueReceive(s_usbMirrorQueue, &b, 0) == pdTRUE)
     Serial.write(b);
 
-  // USB console typing -> Otto. Skip while F1/F10/F11 UI or FabGL mute.
+  // USB RX: either Otto ACIA TX (sim on CDC) or local typing into Otto.
   while (Serial.available() > 0) {
     int const ch = Serial.read();
     if (ch < 0)
@@ -148,9 +150,16 @@ static void ottoUsbMirrorPump()
       continue;
     }
 #endif
+#if OTTO_USB_AS_ACIA
+    // simulate.py --serial-device: host writes are Otto→Terminal.
+    if (c == 0x0A)
+      c = 0x0D;
+    (void)ottoTermPendPush(c);
+#else
     if (c == 0x0A)  // LF -> CR (same as simulate.py keyboard path)
       c = 0x0D;
     SerialPort.send(c);
+#endif
   }
 }
 #endif
@@ -1921,6 +1930,8 @@ static void drawHelpPage()
   helpWriteLine(row++, line);
   helpWriteLine(row++, "   Body            Otto serial (bright white on black)");
   helpWriteLine(row++, "   Footer          UI chrome on last row (colors in F11)");
+  helpWriteLine(row++, "   Otto Link       CSI ?7700h from Otto → binary frames");
+  helpWriteLine(row++, "                   DISP.MODE 1 shows 256x192 VGA4 canvas");
   helpWriteLine(row++, "");
 
   helpWriteLine(row++, " UART to Otto (ACIA #1, level shifter required)");
@@ -2106,9 +2117,29 @@ void loop()
 #if OTTO_LINK
   s_link.poll();
   ottoLinkOnLeaveCheck();
+
+  // Path U canvas: VGA4 while Link gfxMode; restore text console otherwise.
+  if (s_link.active() && s_link.gfxMode()) {
+    if (!ottoLinkGfxActive()) {
+      if (ottoLinkGfxEnter(&DisplayController, &Terminal)) {
+        ottoLinkGfxPresent(s_link.fb());
+        s_link.takeFbDirty();
+      }
+    } else if (s_link.takeFbDirty()) {
+      ottoLinkGfxPresent(s_link.fb());
+    }
+  } else if (ottoLinkGfxActive()) {
+    ottoLinkGfxLeave(&DisplayController, &Terminal, ottoSettingsFont());
+    ottoInstallSerialBridge();
+    SerialPortTerminalConnector.connect(&SerialPort, &Terminal);
+    clearScreenBlack();
+    setupScrollingForFooter();
+    s_linkNeedFooter = true;
+  }
+
   if (s_linkNeedFooter) {
     s_linkNeedFooter = false;
-    if (!s_uiBusy)
+    if (!s_uiBusy && !ottoLinkGfxActive())
       drawStatusBar(true);
   }
 #endif
@@ -2124,7 +2155,7 @@ void loop()
   if (!s_uiBusy && (now - last > 3000)) {
     last = now;
 #if OTTO_LINK
-    if (!s_link.active())
+    if (!s_link.active() && !ottoLinkGfxActive())
 #endif
       drawStatusBar(true);
   }
