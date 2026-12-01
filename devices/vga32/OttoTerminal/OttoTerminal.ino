@@ -1,11 +1,12 @@
 /*
-  OttoTerminal v1 - VGA text-mode console for Project Otto.
+  OttoTerminal - VGA text-mode console for Project Otto.
 
   - Footer status line; Otto body = bright white on black
   - F1: Help   F10: Apps Repository (upload)   F11: Settings
   - UI overlay exit: ESC only
+  - Otto Link (Path U): CSI enter + framed DISP canvas (see otto_link_*)
 
-  Flash: ./devices/vga32/build.sh upload
+  Version: OttoTerminal/otto_version.txt (SemVer). Flash: ./devices/vga32/build.sh upload
 */
 
 #include "fabgl.h"
@@ -599,8 +600,8 @@ static void drawTerminalFooter(bool restoreCursor)
 #endif
   } else {
     snprintf(bar, sizeof(bar),
-             " %s v%u | F1 Help - F10 Upload - F11 Settings ",
-             OTTO_APP_NAME, (unsigned)OTTO_APP_VERSION_MAJ);
+             " %s v%s | F1 Help - F10 Upload - F11 Settings ",
+             OTTO_APP_NAME, OTTO_APP_VERSION);
   }
 
   moveAbs(R, 1);
