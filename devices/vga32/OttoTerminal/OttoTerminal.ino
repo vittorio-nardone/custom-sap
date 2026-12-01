@@ -1048,7 +1048,10 @@ static void xmodemStatusToMenu(void * /*ctx*/, char const * msg)
 {
   if (!msg) return;
   setMenuMsg(msg);
-  refreshMenuFooter();
+  // Do NOT refreshMenuFooter during XMODEM — FabGL paints stall UART mid-transfer
+  // (Otto's per-byte RX loop is only ~256 spins; users saw hangs near block 37).
+  if (!s_xferUiLite)
+    refreshMenuFooter();
 }
 
 #if OTTO_XFER_DEBUG
@@ -1056,12 +1059,29 @@ static void xmodemDbgToMenu(void * /*ctx*/, char const * msg)
 {
   if (!msg) return;
   setMenuDbg(msg);
-  refreshMenuFooter();
+  if (!s_xferUiLite)
+    refreshMenuFooter();
+}
+#endif
+
+#if OTTO_LINK
+static void ottoLinkForceConsole()
+{
+  if (s_link.active())
+    s_link.leave();
+  if (ottoLinkGfxActive()) {
+    ottoLinkGfxLeave(&DisplayController, &Terminal, ottoSettingsFont());
+    ottoInstallSerialBridge();
+    SerialPortTerminalConnector.connect(&SerialPort, &Terminal);
+  }
 }
 #endif
 
 static bool menuUpload()
 {
+#if OTTO_LINK
+  ottoLinkForceConsole();
+#endif
   if (!requireWifiForApps())
     return false;
   if (s_catalog.count <= 0) {
@@ -1187,6 +1207,10 @@ static void runWifiMenu()
 {
   // Stop Otto bytes from painting into the menu
   ottoEnableSerialToTerm(false);
+#if OTTO_LINK
+  // XMODEM must not run while Link/HELLO burst owns the UART.
+  ottoLinkForceConsole();
+#endif
 
   // Draw on the MAIN text map (no 1049h). Keep Terminal active so writes paint
   // the CRT; keys are routed via s_menuKeyQueue (see onVirtualKeyItem).

@@ -239,6 +239,8 @@ bool sendBlock(OttoUartRaw & uart, uint8_t blockNo, uint8_t const * data, size_t
     }
     if (resp == XMODEM_NAK) {
       dbgMsg(st, "b%u NAK retry %u", (unsigned)blockNo, (unsigned)(attempt + 1));
+      vTaskDelay(pdMS_TO_TICKS(80));  // let Otto .Flush finish before resend
+      uart.flushRx();
       continue;
     }
     if (resp == 0x1B)
@@ -321,13 +323,13 @@ OttoXmodemResult ottoXmodemSend(
     size_t const chunk  = (len - offset > XMODEM_BLOCK_SIZE) ? XMODEM_BLOCK_SIZE : (len - offset);
     if (!sendBlock(uart, blockNo, data + offset, chunk, opts.maxRetries, status))
       return fail(xferAborted(status) ? OttoXmodemResult::Aborted : OttoXmodemResult::NakExceeded);
-    if ((i & 3) == 0) {
+    // Progress every 8 blocks, message only (no full footer redraw — see xmodemStatusToMenu).
+    if ((i & 7) == 0 || i + 1 == blockCount) {
       char prog[40];
       snprintf(prog, sizeof(prog), "Block %u / %u", (unsigned)(i + 1), (unsigned)blockCount);
       statusMsg(status, prog);
-      dbgMsg(status, "ok thru blk %u/%u", (unsigned)(i + 1), (unsigned)blockCount);
     }
-    vTaskDelay(pdMS_TO_TICKS(25));
+    vTaskDelay(pdMS_TO_TICKS(15));
   }
 
   statusMsg(status, "Sending EOT...");
