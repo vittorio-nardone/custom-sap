@@ -205,7 +205,7 @@ static void ottoEnableSerialToTerm(bool enabled)
   s_serialToTerm = enabled;
 }
 
-static constexpr size_t kOttoTermPendCap = 4096;  // power of two
+static constexpr size_t kOttoTermPendCap = 16384;  // power of two (Link FB bursts)
 static uint8_t          s_ottoTermPend[kOttoTermPendCap];
 static volatile size_t  s_ottoTermPendHead = 0;
 static volatile size_t  s_ottoTermPendTail = 0;

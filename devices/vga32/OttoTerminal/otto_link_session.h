@@ -58,6 +58,7 @@ private:
   void fbClear(uint8_t color);
   void fbXorSprite(uint8_t x, uint8_t y, uint8_t n, uint8_t const * rows);
   void fbBlit(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t const * pixels);
+  void fbBlitChip8Row4x(uint8_t chip8Y, uint8_t const * pixels16);
   void runHttp(uint8_t const * url, uint8_t urlLen);
 
   TxFn    m_tx = nullptr;

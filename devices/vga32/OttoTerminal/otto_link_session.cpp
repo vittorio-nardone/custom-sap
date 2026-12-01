@@ -258,6 +258,23 @@ void OttoLinkSession::fbBlit(uint8_t x, uint8_t y, uint8_t w, uint8_t h,
   }
 }
 
+/** CHIP-8 64×1 scanline → 4× block pixels, centered in 256×192 (y0=32). */
+void OttoLinkSession::fbBlitChip8Row4x(uint8_t chip8Y, uint8_t const * pixels16)
+{
+  if (!ensureFb() || !pixels16 || chip8Y >= 32)
+    return;
+  int const y0 = 32 + (int)chip8Y * 4;
+  for (int cx = 0; cx < 64; ++cx) {
+    uint8_t packed = pixels16[cx >> 2];
+    uint8_t color = (uint8_t)((packed >> (6 - 2 * (cx & 3))) & 0x03);
+    int const x0 = cx * 4;
+    for (int dy = 0; dy < 4; ++dy) {
+      for (int dx = 0; dx < 4; ++dx)
+        fbSetPixel(m_fb, x0 + dx, y0 + dy, color);
+    }
+  }
+}
+
 void OttoLinkSession::handleDisp(OttoLink::Frame const & fr)
 {
   switch (fr.cmd) {
@@ -274,8 +291,16 @@ void OttoLinkSession::handleDisp(OttoLink::Frame const & fr)
       break;
     case OttoLink::DISP_FB:
       if (fr.len >= 4) {
-        fbBlit(fr.payload[0], fr.payload[1], fr.payload[2], fr.payload[3],
-               fr.payload + 4);
+        uint8_t const x = fr.payload[0];
+        uint8_t const y = fr.payload[1];
+        uint8_t const w = fr.payload[2];
+        uint8_t const h = fr.payload[3];
+        // CHIP-8 rows are 64×1 (16 pixel bytes). Scale here so Otto stays light on the wire.
+        if (x == 0 && w == 64 && h == 1 && fr.len >= 20 && y < 32) {
+          fbBlitChip8Row4x(y, fr.payload + 4);
+        } else {
+          fbBlit(x, y, w, h, fr.payload + 4);
+        }
         m_fbDirty = true;
       }
       break;
