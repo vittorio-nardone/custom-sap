@@ -11,7 +11,7 @@ Board: LilyGO TTGO VGA32 (ESP32-WROVER + PSRAM), same FQBN as OttoTerminal.
 |--------|------------|--------|
 | `spike_a_heap` | H1 Wi‑Fi + FB 256×192×2 bpp | USB Serial; optional `spike_config.h` |
 | `spike_b_vga` | H2 VGA at target res | FabGL; VGA monitor |
-| `spike_c_switch` | H3 text↔gfx without reboot | FabGL; USB keys `g`/`t`/`s` |
+| `spike_c_switch` | H3 text↔gfx without reboot | FabGL VGA4+Terminal (not VGATextController tear-down); USB `g`/`t`/`s` |
 | `spike_d_link` | H4 VT100↔Otto Link framing | USB (+ optional Otto on UART2) |
 | `spike_e_net_gfx` | H5 NET + gfx | FabGL + Wi‑Fi config |
 

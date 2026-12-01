@@ -4,7 +4,8 @@ Piano di implementazione per un firmware VGA32 unico (testo + grafica magra + Wi
 e un protocollo seriale **Otto Link** multiplexato con VT100.  
 Niente codice di prodotto finché le ipotesi sotto non sono validate su hardware.
 
-**Stato:** piano + spike Fase 0 sul branch (nessun firmware di prodotto ancora).  
+**Stato:** Fase 0 chiusa (**Path U**); Fase 1 spec in `docs/otto-link-protocol.md`.  
+Risultati lab: `docs/otto-link-spike-results.md`. Nessun firmware di prodotto ancora.  
 **Branch:** `cursor/otto-link-implementation-plan-6f99`  
 **Contesto correlato:** `devices/vga32/` (OttoTerminal + FabGL text-only oggi),
 CHIP-8 VT100 su branch/PR separata, discussione modalità grafica / banda 115200.
@@ -194,16 +195,16 @@ Solo con H5 (o NET-only in text):
 
 ## Ordine di lavoro consigliato (checklist)
 
-- [ ] **Fase 0A** — spike heap + Wi‑Fi + FB 256×192×2 bpp  
-- [ ] **Fase 0B** — spike VGA non-FabGL (o FabGL 2/4 bpp ristretto)  
-- [ ] **Fase 0C** — spike switch text ↔ canvas  
-- [ ] **Fase 0D** — spike enter/exit Otto Link su seriale  
-- [ ] **Fase 0E** — spike NET + canvas (se A–D ok)  
-- [ ] Scrivere `docs/otto-link-spike-results.md` + scelta Path U / B / T  
-- [ ] **Fase 1** — spec protocollo v0 byte-level  
-- [ ] **Fase 2** — firmware secondo path scelto  
+- [x] **Fase 0A** — spike heap + Wi‑Fi + FB 256×192×2 bpp  
+- [x] **Fase 0B** — spike VGA FabGL 4 bpp viewport (non-FabGL follow-up opzionale)  
+- [x] **Fase 0C** — spike switch text ↔ canvas (VGA4+Terminal)  
+- [x] **Fase 0D** — spike enter/exit Otto Link su seriale  
+- [x] **Fase 0E** — spike NET + canvas  
+- [x] Scrivere `docs/otto-link-spike-results.md` + scelta **Path U**  
+- [x] **Fase 1** — spec protocollo v0 byte-level (`docs/otto-link-protocol.md`)  
+- [ ] **Fase 2** — firmware Path U  
 - [ ] **Fase 3** — libreria Otto + CHIP-8 backend  
-- [ ] **Fase 4** — NET (se in scope)  
+- [ ] **Fase 4** — NET (H5 GO — in scope Path U)  
 - [ ] **Fase 5** — docs e regressione  
 
 ---
@@ -245,4 +246,4 @@ Soglie indicative di go (da rifinire con i numeri reali):
 - Canali: `0x00` LINK, `0x01` DISP, `0x02` INPUT, `0x03` NET  
 - Target grafico di progetto: **256×192 @ 4 colori**, soggetto a H1  
 
-La specifica normativa nasce solo in **Fase 1**, dopo l’exit della Fase 0.
+Specifica normativa v0: **`docs/otto-link-protocol.md`** (congelata dopo exit Path U).

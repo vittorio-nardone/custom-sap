@@ -39,7 +39,9 @@ def read_frames(ser, parser: FrameParser, seconds: float) -> list[dict]:
         chunk = ser.read(256)
         if chunk:
             # Also print printable VT100 scraps
-            text = "".join(chr(b) if 32 <= b < 127 or b in (10, 13) else "")
+            text = "".join(
+                chr(b) if 32 <= b < 127 or b in (10, 13) else "" for b in chunk
+            )
             if text:
                 sys.stdout.write(text)
                 sys.stdout.flush()
