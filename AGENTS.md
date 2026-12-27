@@ -7,7 +7,7 @@ The CPU is built from 7400-series TTL ICs, not a commercial microprocessor.
 
 - **Python venv**: `source .venv/bin/activate` (Python 3.11, required for build scripts, Pascal tools, and the test suite)
 - **Simulator**: `./otto-sim` from the repository root (builds `src/sim/target/release/otto-sim` if needed)
-- **Assembler**: [CustomASM](https://github.com/hlorenzi/customasm) 0.14.2 (`cargo install customasm --version 0.14.2`). The generated ruledefs call `$assert()`.
+- **Assembler**: [CustomASM](https://github.com/hlorenzi/customasm) 0.14.2 (`cargo install customasm --version 0.14.2`).
 - **Build all (release)**: `source .venv/bin/activate && ./generate-all.sh`
   - Regenerates microcode ROMs, lookup tables, unified ROM binary (kernel + P-Machine), symbols, example apps in `src/examples/asm/` and OS programs onto `dist/`, and all Pascal examples in `src/pascal/examples/`
   - **Always run this after modifying kernel or P-Machine files** to ensure symbols.asm stays in sync with kernel addresses
