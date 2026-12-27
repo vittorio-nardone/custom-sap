@@ -515,8 +515,19 @@ bool ottoWifiIsConnected() {
 }
 
 void ottoWifiPauseForUart() {
+  // Sleep radio only — never disconnect (that left F10 "WiFi offline" until reboot).
   WiFi.setSleep(true);
   delay(50);
+}
+
+void ottoWifiResumeAfterUart() {
+  WiFi.setSleep(false);
+  if (WiFi.status() == WL_CONNECTED)
+    return;
+  if (!ottoWifiHasCredentials())
+    return;
+  prepareWifiRadio();
+  WiFi.begin(s_ssid, s_pass);
 }
 
 OttoWifiResult ottoWifiConnect(uint32_t timeoutMs) {

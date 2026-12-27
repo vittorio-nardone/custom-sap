@@ -958,6 +958,21 @@ static void refreshMenuFooter()
   drawTerminalFooter(false);
 }
 
+/** Footer-only paint during XMODEM — never getCursorPos / mute UART mid-block. */
+static void refreshXferFooter()
+{
+#if OTTO_XFER_DEBUG
+  if (s_menuDbg[0]) {
+    char combined[96];
+    snprintf(combined, sizeof(combined), " %s | %s ", s_menuMsg, s_menuDbg);
+    setUiFooter(combined);
+  } else
+#endif
+  if (s_menuMsg[0])
+    setUiFooterHints(s_menuMsg, "ESC cancel");
+  drawTerminalFooter(false);
+}
+
 static bool requireWifiForApps()
 {
   if (ottoWifiIsConnected())
@@ -1048,10 +1063,8 @@ static void xmodemStatusToMenu(void * /*ctx*/, char const * msg)
 {
   if (!msg) return;
   setMenuMsg(msg);
-  // Do NOT refreshMenuFooter during XMODEM — FabGL paints stall UART mid-transfer
-  // (Otto's per-byte RX loop is only ~256 spins; users saw hangs near block 37).
-  if (!s_xferUiLite)
-    refreshMenuFooter();
+  // Lite footer between phases / throttled block updates (never mid-SOH frame).
+  refreshXferFooter();
 }
 
 #if OTTO_XFER_DEBUG
@@ -1059,8 +1072,7 @@ static void xmodemDbgToMenu(void * /*ctx*/, char const * msg)
 {
   if (!msg) return;
   setMenuDbg(msg);
-  if (!s_xferUiLite)
-    refreshMenuFooter();
+  // Debug line only — do not repaint every RX byte (that recreated the block-37 stall).
 }
 #endif
 
@@ -1145,6 +1157,7 @@ static bool menuUpload()
     uart.end();
     ottoMuteSerialSend(false);
     ottoInstallSerialBridge();
+    ottoWifiResumeAfterUart();
     refreshMenuFooter();
     s_xferUiLite = false;
 #if OTTO_XFER_DEBUG
@@ -1153,11 +1166,13 @@ static bool menuUpload()
     return false;
   }
 
-  snprintf(msg, sizeof(msg), "Got %u B - XMODEM (ESC=cancel)...", (unsigned)len);
+  snprintf(msg, sizeof(msg), "Got %u B - sync Otto C...", (unsigned)len);
   setMenuMsg(msg);
-  refreshMenuFooter();
+  refreshXferFooter();
 
   ottoWifiPauseForUart();
+  // Drop C's buffered during WiFi; waitForC needs a live sync from Otto (~3s).
+  uart.flushRx();
 
   OttoXmodemOptions opts;
   opts.sendUploadCommand = false;  // Otto already in receive mode (minicom-style)
@@ -1179,6 +1194,7 @@ static bool menuUpload()
   ottoMuteSerialSend(false);
   ottoInstallSerialBridge();
   ottoEnableSerialToTerm(false);  // stay in F10: do not paint Otto chatter into the menu
+  ottoWifiResumeAfterUart();
   ottoWifiFree(data);
   s_xferUiLite = false;
 #if OTTO_XFER_DEBUG

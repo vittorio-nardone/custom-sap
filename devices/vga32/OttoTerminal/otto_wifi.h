@@ -117,8 +117,11 @@ void ottoWifiStartBackground();
 
 bool ottoWifiIsConnected();
 
-/** Reduce RF activity before timing-sensitive UART (XMODEM). */
+/** Reduce RF activity before timing-sensitive UART (XMODEM). Does not disconnect. */
 void ottoWifiPauseForUart();
+
+/** Restore WiFi after XMODEM (wake radio; reconnect if the link dropped). */
+void ottoWifiResumeAfterUart();
 
 /** Copy url into out, appending ?t=millis to defeat CDN / HTTP caches at download time. */
 void ottoWifiCacheBustUrl(char const * url, char * out, size_t outLen);

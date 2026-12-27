@@ -218,13 +218,20 @@ bool sendBlock(OttoUartRaw & uart, uint8_t blockNo, uint8_t const * data, size_t
       return false;
 
     uart.drainSyncCs();
-    uart.writeByte(XMODEM_SOH);
-    uart.writeByte(blockNo);
-    uart.writeByte(static_cast<uint8_t>(~blockNo));
-    uart.writeBytes(block, XMODEM_BLOCK_SIZE);
-    uart.writeByte(static_cast<uint8_t>((crc >> 8) & 0xFF));
-    uart.writeByte(static_cast<uint8_t>(crc & 0xFF));
-    vTaskDelay(pdMS_TO_TICKS(5));
+    // Otto GetBlk aborts a block after ~256 empty polls (~ms). Hold this core so
+    // WiFi/LWIP cannot insert a multi-ms gap in the 133-byte SOH frame.
+    {
+      portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+      portENTER_CRITICAL(&mux);
+      uart.writeByte(XMODEM_SOH);
+      uart.writeByte(blockNo);
+      uart.writeByte(static_cast<uint8_t>(~blockNo));
+      uart.writeBytes(block, XMODEM_BLOCK_SIZE);
+      uart.writeByte(static_cast<uint8_t>((crc >> 8) & 0xFF));
+      uart.writeByte(static_cast<uint8_t>(crc & 0xFF));
+      portEXIT_CRITICAL(&mux);
+    }
+    vTaskDelay(pdMS_TO_TICKS(8));
 
     uint8_t resp = 0;
     if (!readResponse(uart, &resp, 15000, st, blockNo, attempt)) {
@@ -323,13 +330,15 @@ OttoXmodemResult ottoXmodemSend(
     size_t const chunk  = (len - offset > XMODEM_BLOCK_SIZE) ? XMODEM_BLOCK_SIZE : (len - offset);
     if (!sendBlock(uart, blockNo, data + offset, chunk, opts.maxRetries, status))
       return fail(xferAborted(status) ? OttoXmodemResult::Aborted : OttoXmodemResult::NakExceeded);
-    // Progress every 8 blocks, message only (no full footer redraw — see xmodemStatusToMenu).
-    if ((i & 7) == 0 || i + 1 == blockCount) {
+    // Paint every 8 blocks (and last) — FabGL footer every block starved UART near ~38.
+    if ((i & 7) == 7 || i + 1 == blockCount) {
       char prog[40];
       snprintf(prog, sizeof(prog), "Block %u / %u", (unsigned)(i + 1), (unsigned)blockCount);
       statusMsg(status, prog);
+      vTaskDelay(pdMS_TO_TICKS(40));  // settle after paint before next SOH
+    } else {
+      vTaskDelay(pdMS_TO_TICKS(12));
     }
-    vTaskDelay(pdMS_TO_TICKS(15));
   }
 
   statusMsg(status, "Sending EOT...");
