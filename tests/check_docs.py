@@ -26,7 +26,6 @@ DOC_GLOBS = [
     "roms/README.md",
     "roms/abi/README.md",
     "src/kernel/storage/README.md",
-    "dist/README.md",
     "src/devices/vga32/README.md",
     "src/devices/vga32/spikes/README.md",
     "src/lib/otto_link/README.md",
