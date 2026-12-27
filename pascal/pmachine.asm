@@ -6,6 +6,10 @@
 
 #include "consts.asm"
 
+; Self-test ROMs omit the P-Machine so the CPU/math/float suite fits in 24 KB.
+; The guard stays inside this file: wrapping #include in #if would scope labels.
+#if BUILD_SELFTEST == 0 {
+
 ; =========================================================
 ; P-Machine Interpreter for Project Otto
 ; Executes P-code bytecode produced by the Pascal compiler.
@@ -2235,3 +2239,5 @@ PM_ENTRY:
     #d "P-Machine: invalid P-code.", 0x0A, 0x0D, 0x00
 
 ; TinyPascal editor/compiler: load apps/tinypascal_ide.bin to 0x020000 via XMODEM, then run.
+
+} ; BUILD_SELFTEST == 0

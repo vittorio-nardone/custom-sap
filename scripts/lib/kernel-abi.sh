@@ -37,10 +37,15 @@ otto_kernel_build_date_from_asm() {
 
 otto_build_debug_from_symbols() {
     local symbols_txt="${1:-$(otto_repo_root)/symbols.txt}"
+    local value=""
     if [ -f "$symbols_txt" ]; then
-        awk -F' = ' '/^BUILD_DEBUG = / { print $2; exit }' "$symbols_txt"
+        value="$(awk -F' = ' '/^BUILD_SELFTEST = / { print $2; exit }' "$symbols_txt")"
+        if [ -z "$value" ]; then
+            value="$(awk -F' = ' '/^BUILD_DEBUG = / { print $2; exit }' "$symbols_txt")"
+        fi
+        echo "$value"
     else
-        grep -E '^#const BUILD_DEBUG = ' "$(otto_repo_root)/kernel/build_config.asm" \
+        grep -E '^#const BUILD_SELFTEST = ' "$(otto_repo_root)/kernel/build_config.asm" \
             | head -1 \
             | awk '{ print $4 }'
     fi

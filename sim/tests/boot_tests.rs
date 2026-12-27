@@ -6,14 +6,14 @@ fn root() -> PathBuf {
 }
 
 #[test]
-fn boot_suite_passes_on_the_debug_rom() {
+fn boot_suite_passes_on_the_selftest_rom() {
     let root = root();
-    let rom = build_boot_test_rom(&root).expect("assemble boot-test ROM");
+    let rom = build_boot_test_rom(&root).expect("assemble self-test ROM");
     let cycles = run_boot_tests(&root.join("roms/system"), &rom).expect("boot suite");
     assert!(cycles > 0);
     let config = std::fs::read_to_string(root.join("kernel/build_config.asm")).unwrap();
     let kernel = std::fs::read_to_string(root.join("kernel/kernel.asm")).unwrap();
-    assert!(config.contains("#const BUILD_DEBUG = 0"));
+    assert!(config.contains("#const BUILD_SELFTEST = 0"));
     assert!(kernel.contains("#include \"../pascal/pmachine.asm\""));
 }
 

@@ -85,7 +85,7 @@ boot:
     sei             ; disable interrupts
     scf
     ldo 0x00
-#if BUILD_DEBUG != 0 {
+#if BUILD_SELFTEST != 0 {
     jsr MICROCODE_test
     jsr MATH_test
     jsr FLOAT_test

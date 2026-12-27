@@ -478,7 +478,7 @@ CMP16S:
     sta MATH16_TMP
     rts
 
-#if BUILD_DEBUG != 0 {
+#if BUILD_SELFTEST != 0 {
 
 MATH_test:
     ldx 0x85

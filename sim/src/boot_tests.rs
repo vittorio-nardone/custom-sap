@@ -1,5 +1,5 @@
 //! Boot-suite preflight. The release ROM does not contain the tests, so this
-//! builds a debug kernel without the P-Machine, runs it, and reports the result.
+//! loads or builds the hardware self-test ROM, runs it, and reports the result.
 
 use crate::diag::print_regs;
 use crate::machine::Machine;
@@ -7,20 +7,20 @@ use crate::rom::Roms;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::SystemTime;
 
 const PREFLIGHT_CYCLES: u64 = 5_000_000;
 const TESTS_STARTED: u8 = 0x7E;
 const TESTS_PASSED: u8 = 0x0E;
 
-struct RestoreSources {
-    files: Vec<(PathBuf, String)>,
+struct RestoreConfig {
+    path: PathBuf,
+    text: String,
 }
 
-impl Drop for RestoreSources {
+impl Drop for RestoreConfig {
     fn drop(&mut self) {
-        for (path, text) in &self.files {
-            let _ = fs::write(path, text);
-        }
+        let _ = fs::write(&self.path, &self.text);
     }
 }
 
@@ -33,39 +33,52 @@ pub fn repo_root() -> Result<PathBuf, String> {
     Err("kernel/kernel.asm not found; run otto-sim from the repository".into())
 }
 
-pub fn build_boot_test_rom(root: &Path) -> Result<PathBuf, String> {
-    let config = root.join("kernel/build_config.asm");
-    let kernel = root.join("kernel/kernel.asm");
-    let config_text = fs::read_to_string(&config).map_err(|e| format!("{}: {e}", config.display()))?;
-    let kernel_text = fs::read_to_string(&kernel).map_err(|e| format!("{}: {e}", kernel.display()))?;
+fn file_mtime(path: &Path) -> Option<SystemTime> {
+    fs::metadata(path).and_then(|m| m.modified()).ok()
+}
 
-    let debug_config = replace_once(
-        &config_text,
-        "#const BUILD_DEBUG = 0",
-        "#const BUILD_DEBUG = 1",
-    )
-    .or_else(|_| {
-        if config_text.contains("#const BUILD_DEBUG = 1") {
-            Ok(config_text.clone())
-        } else {
-            Err(format!("{}: BUILD_DEBUG setting not found", config.display()))
-        }
-    })?;
-    let debug_kernel = replace_once(
-        &kernel_text,
-        "#include \"../pascal/pmachine.asm\"",
-        "; pmachine omitted: boot-test ROM",
-    )?;
-
-    let _restore = RestoreSources {
-        files: vec![
-            (config.clone(), config_text),
-            (kernel.clone(), kernel_text),
-        ],
+fn selftest_rom_is_current(root: &Path, rom: &Path) -> bool {
+    let Some(rom_time) = file_mtime(rom) else {
+        return false;
     };
-    fs::write(&config, debug_config).map_err(|e| format!("{}: {e}", config.display()))?;
-    fs::write(&kernel, debug_kernel).map_err(|e| format!("{}: {e}", kernel.display()))?;
+    let sources = [
+        "kernel/kernel.asm",
+        "kernel/build_config.asm",
+        "kernel/tests.asm",
+        "kernel/math.asm",
+        "kernel/float.asm",
+        "pascal/pmachine.asm",
+    ];
+    sources.iter().all(|rel| {
+        file_mtime(&root.join(rel))
+            .map(|src_time| rom_time >= src_time)
+            .unwrap_or(false)
+    })
+}
 
+pub fn build_boot_test_rom(root: &Path) -> Result<PathBuf, String> {
+    let official = root.join("roms/selftest/kernel-rom.bin");
+    if selftest_rom_is_current(root, &official) {
+        return Ok(official);
+    }
+
+    let config = root.join("kernel/build_config.asm");
+    let config_text = fs::read_to_string(&config).map_err(|e| format!("{}: {e}", config.display()))?;
+    let selftest_config = if config_text.contains("#const BUILD_SELFTEST = 0") {
+        config_text.replacen("#const BUILD_SELFTEST = 0", "#const BUILD_SELFTEST = 1", 1)
+    } else if config_text.contains("#const BUILD_SELFTEST = 1") {
+        config_text.clone()
+    } else {
+        return Err(format!("{}: BUILD_SELFTEST setting not found", config.display()));
+    };
+
+    let _restore = RestoreConfig {
+        path: config.clone(),
+        text: config_text,
+    };
+    fs::write(&config, selftest_config).map_err(|e| format!("{}: {e}", config.display()))?;
+
+    let kernel = root.join("kernel/kernel.asm");
     let out = std::env::temp_dir().join("otto-sim-boot-tests.bin");
     let output = Command::new("customasm")
         .arg(&kernel)
@@ -77,15 +90,13 @@ pub fn build_boot_test_rom(root: &Path) -> Result<PathBuf, String> {
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let stdout = String::from_utf8_lossy(&output.stdout);
-        return Err(format!("boot-test ROM assembly failed:\n{stdout}{stderr}"));
+        return Err(format!("self-test ROM assembly failed:\n{stdout}{stderr}"));
     }
     let len = fs::metadata(&out)
         .map_err(|e| format!("{}: {e}", out.display()))?
         .len();
     if len == 0 || len > 0x6000 {
-        return Err(format!(
-            "boot-test ROM length {len} is outside 1..=24576"
-        ));
+        return Err(format!("self-test ROM length {len} is outside 1..=24576"));
     }
     Ok(out)
 }
@@ -143,11 +154,4 @@ fn fail_reason(out: u8) -> String {
         0xFB => "boot tests failed: FLOAT_test (OUT=0xFB)".into(),
         n => format!("boot tests failed: MICROCODE_test #{n} (OUT=0x{n:02X})"),
     }
-}
-
-fn replace_once(text: &str, from: &str, to: &str) -> Result<String, String> {
-    if !text.contains(from) {
-        return Err(format!("expected to find {from}"));
-    }
-    Ok(text.replacen(from, to, 1))
 }

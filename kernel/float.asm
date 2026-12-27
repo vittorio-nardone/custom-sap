@@ -1989,7 +1989,7 @@ FLOAT_PRINT:
     STA FLOAT1 + 3
     RTS
 
-#if BUILD_DEBUG != 0 {
+#if BUILD_SELFTEST != 0 {
 
 FLOAT_test:
 ;   Test #F1: INT_TO_FLOAT(1) = 0x3F800000
