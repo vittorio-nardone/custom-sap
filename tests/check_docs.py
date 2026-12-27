@@ -13,14 +13,23 @@ DOC_GLOBS = [
     "AGENTS.md",
     "TODO.md",
     "docs/**/*.md",
-    "pascal/LANGUAGE.md",
+    "hardware/README.md",
+    "src/README.md",
+    "src/kernel/README.md",
+    "src/os/README.md",
+    "src/pascal/README.md",
+    "src/pascal/LANGUAGE.md",
+    "src/examples/README.md",
+    "src/sim/README.md",
+    "src/asm/README.md",
     "scripts/README.md",
-    "kernel/abi/README.md",
-    "kernel/storage/README.md",
-    "roms/sim/ch376/README.md",
-    "devices/vga32/README.md",
-    "devices/vga32/spikes/README.md",
-    "lib/otto_link/README.md",
+    "roms/README.md",
+    "roms/abi/README.md",
+    "src/kernel/storage/README.md",
+    "dist/README.md",
+    "src/devices/vga32/README.md",
+    "src/devices/vga32/spikes/README.md",
+    "src/lib/otto_link/README.md",
     ".cursor/rules/*.mdc",
     "tests/README.md",
 ]
@@ -32,6 +41,8 @@ FORBIDDEN = [
     "scripts/python/test_",
     "pascal/tools/run_tinypascal_suite.py",
     "pascal/tools/compare_pascal_ide_cross.py",
+    "instruction.csv",
+    "roms/sim/ch376",
     "virtualserialports",
     "ch376_sim",
 ]
@@ -53,7 +64,7 @@ def main() -> int:
             if needle in text:
                 problems.append(f"{rel}: still mentions {needle}")
 
-    for required in ("sim/", "tests/", "otto-sim"):
+    for required in ("src/sim/", "tests/", "otto-sim"):
         for name in ("README.md", "AGENTS.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
             if required not in text:

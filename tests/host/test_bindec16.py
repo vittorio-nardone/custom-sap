@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP_SRC = ROOT / "apps" / "bindec16_test.asm"
-APP_BIN = ROOT / "roms" / "apps" / "current" / "asm" / "bindec16_test.bin"
+APP_SRC = ROOT / "src" / "examples" / "asm" / "bindec16_test.asm"
+APP_BIN = Path("/tmp/otto-bindec16_test.bin")
 
 TEST_VALUES = [
     0, 1, 9, 10, 99, 100, 999, 1000, 9999, 10000, 32767, -32768, -1, -42, 42, 6000,

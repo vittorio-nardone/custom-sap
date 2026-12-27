@@ -2,10 +2,11 @@
 
 Byte-level specification after Fase 0 exit (**Path U**).  
 Normative for firmware VGA32 + Otto clients. Spike framing in
-`scripts/python/otto_link_framing.py` and `devices/vga32/spikes/common/spike_common.h`
+`scripts/python/otto_link_framing.py` and `src/devices/vga32/spikes/common/spike_common.h`
 matches this document unless noted.
 
-**Status:** v0 draft frozen for implementation (Fase 2/3).  
+**Status:** in progress. v0 spec frozen after Path U; firmware and Otto clients are still being completed.  
+Firmware lives in `src/devices/vga32/OttoTerminal/`. Otto client sources live in `src/lib/otto_link/`.  
 **Transport:** Otto ACIA #1 ↔ VGA32 UART, **115200 8N1**.  
 **Default mode:** VT100 console (unchanged shell / XMODEM behaviour).  
 **Link mode:** binary frames only on the same wire after negotiated enter.
@@ -335,14 +336,14 @@ In VT100:
 
 ---
 
-## 9. Otto side (preview Fase 3)
+## 9. Otto side
 
-Suggested app/kernel helpers (not implemented in v0 doc alone):
+Client helpers live in `src/lib/otto_link/` and are included by apps:
 
 1. `otto_link_enter` — send CSI, wait HELLO (timeout).  
 2. `otto_link_tx` / `otto_link_poll` — build frame / SOF parser.  
 3. `otto_link_exit` — EXIT + drain.  
-4. CHIP-8: replace VT100 redraw with `DISP.CLEAR` + `XOR_SPRITE` / dirty `FB`.
+4. CHIP-8 v4 replaces VT100 redraw with `DISP.CLEAR` plus one `DISP.FB` row per CHIP-8 line. `XOR_SPRITE` remains in this spec for firmware compatibility.
 
 ---
 

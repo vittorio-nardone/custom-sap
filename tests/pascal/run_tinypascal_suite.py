@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SUITE = ROOT / "pascal" / "examples" / "tinypascal_suite.pas"
-IDE_BIN = ROOT / "roms" / "apps" / "current" / "asm" / "tinypascal_ide.bin"
+DEFAULT_SUITE = ROOT / "src" / "pascal" / "examples" / "tinypascal_suite.pas"
+IDE_BIN = ROOT / "dist" / "BIN" / "TINYPASCAL.BIN"
 
 
 def build_ide_lo_input(suite_path: Path) -> str:
@@ -65,12 +65,11 @@ def check_onboard_output(out: str) -> list[str]:
 
 
 def run_python_cross(suite_path: Path, max_cycles: int) -> int:
-    out_bin = ROOT / "roms" / "apps" / "current" / "pascal" / "_suite_cross.bin"
-    out_bin.parent.mkdir(parents=True, exist_ok=True)
+    out_bin = Path("/tmp/otto-tinypascal-suite-cross.bin")
     r1 = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "pascal_compiler.py"),
+            str(ROOT / "src/pascal/pascal_compiler.py"),
             str(suite_path),
             "-o",
             str(out_bin),
@@ -110,13 +109,13 @@ def main() -> int:
         "--suite",
         type=Path,
         default=DEFAULT_SUITE,
-        help="File .pas della suite (default: pascal/examples/tinypascal_suite.pas)",
+        help="File .pas della suite (default: src/pascal/examples/tinypascal_suite.pas)",
     )
     ap.add_argument("--max-cycles", type=int, default=20_000_000)
     ap.add_argument(
         "--cross",
         action="store_true",
-        help="Esegue anche pascal_compiler.py + otto-sim su binario a 0x8400",
+        help="Esegue anche src/pascal/pascal_compiler.py + otto-sim su binario a 0x8400",
     )
     ap.add_argument("-q", "--quiet", action="store_true", help="Non stampare tutto lo stdout")
     args = ap.parse_args()

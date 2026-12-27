@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "otto-sim"
-STICK = ROOT / "roms/sim/ch376"
+STICK = ROOT / "dist"
 ASM = ROOT / "roms/apps/current/asm"
 
 
@@ -129,7 +129,8 @@ def test_storage_smoke() -> None:
 def main() -> None:
     # Ensure BIN apps present
     for name in ("MORE.BIN", "FCOPY.BIN", "REN.BIN", "FIND.BIN",
-                 "DEL.BIN", "MKDIR.BIN", "RMDIR.BIN", "EDIT.BIN"):
+                 "DEL.BIN", "MKDIR.BIN", "RMDIR.BIN", "EDIT.BIN",
+                 "DISASM.BIN", "TINYPASCAL.BIN"):
         p = STICK / "BIN" / name
         require(p.is_file(), f"missing stick app {p}", "")
 

@@ -28,7 +28,7 @@ def main() -> None:
         raise SystemExit("usage: test_xmodem_crc_pagealign.py verify")
 
     rom = (ROOT / "roms/system/kernel-rom.bin").read_bytes()
-    sym = symbols(ROOT / "kernel/symbols.asm")
+    sym = symbols(ROOT / "src/kernel/symbols.asm")
     lo = sym["XMODEM_CRC_LO_TABLE"]
     hi = sym["XMODEM_CRC_HI_TABLE"]
     print(f"  ROM kernel-rom.bin LO={lo:#06x} HI={hi:#06x}")

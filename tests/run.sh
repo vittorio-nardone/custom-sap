@@ -12,22 +12,23 @@ fi
 
 customasm_version="$(customasm --version | head -n 1)"
 case "$customasm_version" in
-    *"v0.13.13"*) ;;
+    *"v0.14.2"*) ;;
     *)
-        echo "customasm 0.13.13 is required (found: ${customasm_version})" >&2
-        echo "Install with: cargo install customasm --version 0.13.13" >&2
+        echo "customasm 0.14.2 is required (found: ${customasm_version})" >&2
+        echo "Install with: cargo install customasm --version 0.14.2" >&2
         exit 1
         ;;
 esac
 
 echo "== generate-all =="
 ./generate-all.sh
+./generate-all.sh --self-test
 
 echo "== build otto-sim =="
-cargo build --release --manifest-path sim/Cargo.toml --target-dir sim/target
+cargo build --release --manifest-path src/sim/Cargo.toml --target-dir src/sim/target
 
 echo "== cargo test =="
-cargo test --manifest-path sim/Cargo.toml --target-dir sim/target
+cargo test --manifest-path src/sim/Cargo.toml --target-dir src/sim/target
 
 echo "== host tests =="
 python3 tests/host/test_shell_mount_dir.py

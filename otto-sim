@@ -5,9 +5,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-BIN="$ROOT/sim/target/release/otto-sim"
+BIN="$ROOT/src/sim/target/release/otto-sim"
 if [ ! -x "$BIN" ]; then
-    cargo build --release --manifest-path "$ROOT/sim/Cargo.toml" --target-dir "$ROOT/sim/target"
+    cargo build --release --manifest-path "$ROOT/src/sim/Cargo.toml" --target-dir "$ROOT/src/sim/target"
 fi
 
 exec "$BIN" "$@"

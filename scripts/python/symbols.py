@@ -6,11 +6,11 @@
 def generateSymbolsFile():
 
     # Open the input file to read the content
-    with open('symbols.txt', 'r') as infile:
+    with open('roms/system/symbols.txt', 'r') as infile:
         lines = infile.readlines()
     
     # Open the output file to write the modified content
-    with open('kernel/symbols.asm', 'w') as f:
+    with open('src/kernel/symbols.asm', 'w') as f:
         for line in lines:
             # Only add the prefix if the line does not contain a dot (.)
             if '.' not in line:

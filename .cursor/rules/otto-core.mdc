@@ -12,24 +12,26 @@ Custom 8-bit TTL homebrew CPU (6502-inspired, not identical). Full reference: `A
 ```bash
 source .venv/bin/activate
 ./generate-all.sh              # release — run after ANY kernel or P-Machine change
-./generate-all.sh --debug      # debug — includes boot tests
-./scripts/build-apps.sh --pascal       # apps only (no ROM rebuild)
+./generate-all.sh --self-test  # hardware self-test ROM — tests, no P-Machine
+./scripts/build-apps.sh --pascal       # examples + OS stick (no ROM rebuild)
 ./scripts/build-apps.sh --abi v1.2.101 # apps for older kernel EEPROM (Otto hardware)
 ```
 
-**App commit for Otto hardware (v1.2.101):** after editing `apps/*.asm`, always run
+**App commit for Otto hardware (v1.2.101):** after editing example or OS assembly, always run
 `./scripts/build-apps.sh --abi v1.2.101 <app.asm>` and commit **source +**
 `roms/apps/v1.2.101/asm/*.bin` + `catalog.json` together before push. See
 `.cursor/rules/otto-assembly.mdc`.
-customasm apps/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin
-python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
+```bash
+customasm src/examples/asm/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin
+python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
 ```
 
-Build implementation: `scripts/` (see `scripts/README.md`). Kernel ABI: `kernel/abi/README.md`.
+Build implementation: `scripts/` (see `scripts/README.md`). Kernel ABI: `roms/abi/README.md`.
+OS stick output: `dist/`. Examples for F10: `roms/apps/`.
 
 **CustomASM gotcha**: `#include` inside `#if` scopes labels to that block. Put `#if` guards **inside** included files; never wrap `#include` with `#if`.
 
-Unified ROM (kernel + P-Machine) shares 0x0000–0x5FFF. `kernel/build_config.asm` is set by `generate-all.sh`.
+Unified ROM (kernel + P-Machine) shares 0x0000–0x5FFF. `src/kernel/build_config.asm` is set by `generate-all.sh`.
 
 ## Memory map (essentials)
 

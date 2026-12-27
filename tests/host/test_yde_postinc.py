@@ -157,8 +157,8 @@ def main() -> None:
     print(f"opcodes: LDA (YDE)+ = 0x{lda['c']:02X} ({lda['cycles']}/{lda['cycles_true']} cyc)")
     print(f"         STA (YDE)+ = 0x{sta['c']:02X} ({sta['cycles']}/{sta['cycles_true']} cyc)")
 
-    app_src = ROOT / "apps" / "yde_postinc_test.asm"
-    app_bin = ROOT / "roms" / "apps" / "current" / "asm" / "yde_postinc_test.bin"
+    app_src = ROOT / "src" / "examples" / "asm" / "yde_postinc_test.asm"
+    app_bin = Path("/tmp/otto-yde_postinc_test.bin")
     assemble(app_src, app_bin)
     out, regs = run_app(app_bin)
     print("--- simulator output ---")

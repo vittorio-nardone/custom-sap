@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# build-apps.sh — compile Otto apps (and optional Pascal examples)
+# build-apps.sh — compile Otto example apps, OS stick programs, and Pascal examples
 #
-# By default uses the current kernel/symbols.asm (latest ./generate-all.sh).
+# By default uses the current src/kernel/symbols.asm (latest ./generate-all.sh).
 # Use --abi to compile against a saved kernel ABI snapshot for hardware that
 # still runs an older kernel EEPROM image.
 #
@@ -10,8 +10,8 @@
 #   ./scripts/build-apps.sh
 #   ./scripts/build-apps.sh --abi v1.2.101
 #   ./scripts/build-apps.sh --abi v1.2.101 --pascal
-#   ./scripts/build-apps.sh apps/helloworld.asm
-#   ./scripts/build-apps.sh --abi v1.2.101 apps/helloworld.asm apps/prime.asm
+#   ./scripts/build-apps.sh src/examples/asm/prime.asm
+#   ./scripts/build-apps.sh --abi v1.2.101 src/os/bin/edit.asm
 #
 set -euo pipefail
 
@@ -25,26 +25,77 @@ cd "$REPO_ROOT"
 KERNEL_ABI=""
 BUILD_PASCAL=0
 APP_FILES=()
+EXPLICIT_APPS=0
 
 usage() {
     cat <<'EOF'
 Usage: ./scripts/build-apps.sh [options] [app.asm ...]
 
 Options:
-  --abi VERSION   Compile against kernel/abi/v<VERSION>/symbols.asm
-  --pascal        Also compile pascal/examples/*.pas
+  --abi VERSION   Compile against roms/abi/v<VERSION>/symbols.asm
+  --pascal        Also compile src/pascal/examples/*.pas
   --list-abi      List saved kernel ABI versions
   -h, --help      Show this help
 
 Output directories:
-  Current symbols:  roms/apps/current/asm/  and  roms/apps/current/pascal/
-  ABI target:       roms/apps/v<VERSION>/asm/  and  roms/apps/v<VERSION>/pascal/
+  Examples:         roms/apps/current/asm/  and  roms/apps/current/pascal/
+  ABI examples:     roms/apps/v<VERSION>/asm/  and  roms/apps/v<VERSION>/pascal/
+  Current OS stick: dist/BIN/  and  dist/GAMES/
 
 Examples:
   ./scripts/build-apps.sh
   ./scripts/build-apps.sh --abi v1.2.101
-  ./scripts/build-apps.sh --abi v1.2.101 apps/helloworld.asm
+  ./scripts/build-apps.sh --abi v1.2.101 src/os/games/helloworld.asm
 EOF
+}
+
+os_stick_dest() {
+    local base="$1"
+    case "$base" in
+        edit) echo "BIN/EDIT.BIN" ;;
+        more) echo "BIN/MORE.BIN" ;;
+        fcopy) echo "BIN/FCOPY.BIN" ;;
+        ren) echo "BIN/REN.BIN" ;;
+        find) echo "BIN/FIND.BIN" ;;
+        del) echo "BIN/DEL.BIN" ;;
+        mkdir) echo "BIN/MKDIR.BIN" ;;
+        rmdir) echo "BIN/RMDIR.BIN" ;;
+        disasm) echo "BIN/DISASM.BIN" ;;
+        tinypascal_ide) echo "BIN/TINYPASCAL.BIN" ;;
+        helloworld) echo "GAMES/HELLO.BIN" ;;
+        hangman) echo "GAMES/HANGMAN.BIN" ;;
+        tetris) echo "GAMES/TETRIS.BIN" ;;
+        *) return 1 ;;
+    esac
+}
+
+is_os_source() {
+    local app="$1"
+    case "$app" in
+        */src/os/*|src/os/*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+compile_asm_app() {
+    local app="$1"
+    local out="$2"
+    if ! customasm "$app" -f binary -o "$out"; then
+        if [ -n "$KERNEL_ABI" ]; then
+            echo "WARN: skipped $(basename "$app" .asm) (build failed for this kernel ABI)" >&2
+            return 1
+        fi
+        echo "ERROR: failed to assemble $app" >&2
+        exit 1
+    fi
+    local addr
+    addr="$(awk '/@load-address/{print $3; exit}' "$app")"
+    if [ -n "$addr" ] && [ "$ADD_OT_HEADER" = "1" ]; then
+        python3 "${SCRIPTS_DIR}/python/add_header.py" "$out" --address "$addr"
+        OT_COUNT=$((OT_COUNT + 1))
+    fi
+    APP_COUNT=$((APP_COUNT + 1))
+    return 0
 }
 
 while [ $# -gt 0 ]; do
@@ -73,6 +124,7 @@ while [ $# -gt 0 ]; do
             ;;
         *.asm)
             APP_FILES+=("$1")
+            EXPLICIT_APPS=1
             shift
             ;;
         *)
@@ -84,7 +136,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -n "$KERNEL_ABI" ] && ! otto_abi_exists "$KERNEL_ABI"; then
-    echo "ERROR: kernel ABI '${KERNEL_ABI}' not found under kernel/abi/" >&2
+    echo "ERROR: kernel ABI '${KERNEL_ABI}' not found under roms/abi/" >&2
     echo "       Saved ABIs: $(otto_abi_list | tr '\n' ' ')" >&2
     exit 1
 fi
@@ -105,11 +157,14 @@ if otto_abi_ot_header_supported "$KERNEL_ABI"; then
     ADD_OT_HEADER=1
 fi
 
-if [ ${#APP_FILES[@]} -eq 0 ]; then
-    for app in "${REPO_ROOT}/apps"/*.asm; do
+if [ "$EXPLICIT_APPS" -eq 0 ]; then
+    for app in "${REPO_ROOT}/src/examples/asm"/*.asm; do
+        [ -e "$app" ] || continue
+        APP_FILES+=("$app")
+    done
+    for app in "${REPO_ROOT}/src/os/bin"/*.asm "${REPO_ROOT}/src/os/games"/*.asm; do
         [ -e "$app" ] || continue
         base="$(basename "$app")"
-        [ "$base" = "istructions.asm" ] && continue
         [ "$base" = "os_lib.asm" ] && continue
         APP_FILES+=("$app")
     done
@@ -118,23 +173,44 @@ fi
 APP_COUNT=0
 OT_COUNT=0
 PASCAL_COUNT=0
+CH376_SYNC=0
+CH376_STICK="${REPO_ROOT}/dist"
+
 for app in "${APP_FILES[@]}"; do
     if [ ! -f "$app" ]; then
         echo "ERROR: app not found: $app" >&2
         exit 1
     fi
     base="$(basename "$app" .asm)"
-    if ! customasm "$app" -f binary -o "${ASM_OUT}/${base}.bin"; then
-        echo "WARN: skipped ${base} (build failed for this kernel ABI)" >&2
+    if is_os_source "$app" || os_stick_dest "$base" >/dev/null; then
+        if [ -z "$KERNEL_ABI" ]; then
+            dest_rel="$(os_stick_dest "$base")" || {
+                echo "WARN: OS source ${base} has no stick mapping" >&2
+                continue
+            }
+            mkdir -p "${CH376_STICK}/$(dirname "$dest_rel")"
+            tmp_out="$(mktemp "${TMPDIR:-/tmp}/otto-os.XXXXXX")"
+            if compile_asm_app "$app" "$tmp_out"; then
+                cp "$tmp_out" "${CH376_STICK}/${dest_rel}"
+                CH376_SYNC=$((CH376_SYNC + 1))
+            fi
+            rm -f "$tmp_out"
+        else
+            # Historical hardware path: keep ABI example trees able to ship OS bins.
+            compile_asm_app "$app" "${ASM_OUT}/${base}.bin" || true
+        fi
         continue
     fi
-    addr="$(awk '/@load-address/{print $3; exit}' "$app")"
-    if [ -n "$addr" ] && [ "$ADD_OT_HEADER" = "1" ]; then
-        python3 "${SCRIPTS_DIR}/python/add_header.py" "${ASM_OUT}/${base}.bin" --address "$addr"
-        OT_COUNT=$((OT_COUNT + 1))
-    fi
-    APP_COUNT=$((APP_COUNT + 1))
+    compile_asm_app "$app" "${ASM_OUT}/${base}.bin" || true
 done
+
+# Current example catalog must not keep OS binaries that now live on the stick.
+if [ -z "$KERNEL_ABI" ]; then
+    for stale in edit more fcopy ren find del mkdir rmdir disasm tinypascal_ide \
+                 helloworld hangman tetris; do
+        rm -f "${ASM_OUT}/${stale}.bin"
+    done
+fi
 
 if [ "$BUILD_PASCAL" = "1" ]; then
     PASCAL_OT_ARG=""
@@ -145,11 +221,11 @@ if [ "$BUILD_PASCAL" = "1" ]; then
     if [ -n "$KERNEL_ABI" ]; then
         SYMBOLS_ARG="--symbols $(otto_abi_symbols_asm "$KERNEL_ABI")"
     fi
-    for pas in "${REPO_ROOT}"/pascal/examples/*.pas; do
+    for pas in "${REPO_ROOT}"/src/pascal/examples/*.pas; do
         [ -e "$pas" ] || continue
         base="$(basename "$pas" .pas)"
         # shellcheck disable=SC2086
-        if ! python3 "${REPO_ROOT}/pascal_compiler.py" $SYMBOLS_ARG $PASCAL_OT_ARG \
+        if ! python3 "${REPO_ROOT}/src/pascal/pascal_compiler.py" $SYMBOLS_ARG $PASCAL_OT_ARG \
             "$pas" -o "${PASCAL_OUT}/${base}.bin"; then
             echo "WARN: skipped ${base} (pascal build failed for this kernel ABI)" >&2
             continue
@@ -158,37 +234,8 @@ if [ "$BUILD_PASCAL" = "1" ]; then
     done
 fi
 
-# Refresh CH376 simulator stick with OT-headered apps built for the *current*
-# kernel. ABI-targeted builds leave the stick alone (hardware flash path).
-CH376_STICK="${REPO_ROOT}/roms/sim/ch376"
-CH376_SYNC=0
 if [ -z "${KERNEL_ABI}" ] && [ -d "$CH376_STICK" ]; then
     mkdir -p "${CH376_STICK}/BIN" "${CH376_STICK}/GAMES" "${CH376_STICK}/DOCS" "${CH376_STICK}/TMP"
-    # Otto OS stick layout: official apps under BIN/ (PATH=/BIN)
-    declare -a CH376_COPIES=(
-        "BIN/EDIT.BIN:edit.bin"
-        "BIN/MORE.BIN:more.bin"
-        "BIN/FCOPY.BIN:fcopy.bin"
-        "BIN/REN.BIN:ren.bin"
-        "BIN/FIND.BIN:find.bin"
-        "BIN/DEL.BIN:del.bin"
-        "BIN/MKDIR.BIN:mkdir.bin"
-        "BIN/RMDIR.BIN:rmdir.bin"
-        "BIN/DISASM.BIN:disasm.bin"
-        "GAMES/HELLO.BIN:helloworld.bin"
-        "GAMES/HANGMAN.BIN:hangman.bin"
-        "GAMES/TETRIS.BIN:tetris.bin"
-    )
-    for mapping in "${CH376_COPIES[@]}"; do
-        dest="${mapping%%:*}"
-        src="${mapping##*:}"
-        if [ -f "${ASM_OUT}/${src}" ]; then
-            mkdir -p "${CH376_STICK}/$(dirname "${dest}")"
-            cp "${ASM_OUT}/${src}" "${CH376_STICK}/${dest}"
-            CH376_SYNC=$((CH376_SYNC + 1))
-        fi
-    done
-    # Drop legacy root copies superseded by /BIN and /GAMES
     rm -f "${CH376_STICK}/EDIT.BIN" "${CH376_STICK}/DEMO.BIN" \
           "${CH376_STICK}/BIN/HELLO.BIN" "${CH376_STICK}/BIN/README.TXT"
 fi
@@ -199,7 +246,7 @@ if [ -n "$KERNEL_ABI" ]; then
 else
     echo "=== Apps built (current kernel symbols) ==="
 fi
-echo "  Assembly: ${APP_COUNT} compiled (${OT_COUNT} with OT header) -> ${ASM_OUT}/"
+echo "  Assembly: ${APP_COUNT} compiled (${OT_COUNT} with OT header) -> ${ASM_OUT}/ and dist/"
 if [ "$BUILD_PASCAL" = "1" ]; then
     echo "  Pascal:   ${PASCAL_COUNT} compiled -> ${PASCAL_OUT}/"
 fi
