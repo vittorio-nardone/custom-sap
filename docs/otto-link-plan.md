@@ -104,7 +104,7 @@ Sul vincitore di B (o FabGL ristretto se B fallisce):
 
 ### Spike D — Seriale VT100 ↔ Link (H4)
 
-Sul path C, con Otto in `simulate.py --serial-device` o hardware:
+Sul path C, con Otto in `./otto-sim --serial-device` o hardware:
 
 1. Default: echo/bridge VT100 (o passthrough).
 2. Riconosce enter `ESC [ ? 7700 h` → stato Link: solo frame `A5 5A …`.

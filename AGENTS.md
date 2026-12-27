@@ -5,7 +5,8 @@ The CPU is built from 7400-series TTL ICs, not a commercial microprocessor.
 
 ## Build & Tools
 
-- **Python venv**: `source .venv/bin/activate` (Python 3.11, required for simulator and build scripts)
+- **Python venv**: `source .venv/bin/activate` (Python 3.11, required for build scripts, Pascal tools, and the test suite)
+- **Simulator**: `./otto-sim` from the repository root (builds `sim/target/release/otto-sim` if needed)
 - **Assembler**: [CustomASM](https://github.com/hlorenzi/customasm) (`cargo install customasm`)
 - **Build all (release)**: `source .venv/bin/activate && ./generate-all.sh`
   - Regenerates microcode ROMs, lookup tables, unified ROM binary (kernel + P-Machine), symbols, all apps in `apps/`, and all Pascal examples in `pascal/examples/`
@@ -20,8 +21,9 @@ The CPU is built from 7400-series TTL ICs, not a commercial microprocessor.
   - List saved ABIs: `./scripts/save-kernel-abi.sh --list`
 - **Compile single app**: `customasm apps/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin`
 - **Compile Pascal program**: `python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin`
-- **Simulator (interactive)**: `python simulate.py --program roms/apps/current/asm/myapp.bin`
-- **Simulator (headless/test)**: `python simulate.py --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 1000000 --quiet`
+- **Simulator (interactive)**: `./otto-sim --program roms/apps/current/asm/myapp.bin`
+- **Simulator (headless/test)**: `./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 5000000 --quiet`
+- **Test suite**: `./tests/run.sh`
 - **Microcode generation** (included in `./generate-all.sh`): `python scripts/python/microcode.py`
 
 Build scripts live under `scripts/`. Root `./generate-all.sh` orchestrates the full build. See `scripts/README.md`.
@@ -588,104 +590,76 @@ Line editor app: `apps/edit.asm` (USB text files; launch via `edit` / `exec EDIT
 - Compare instructions set flags: Z=1 if equal, C=1 if register >= operand, N=1 if result negative
 - Stack at 0xF000-0xFFFF, grows downward. Save/restore registers with PHA/PLA etc.
 
-## Simulator (simulate.py)
+## Simulator (otto-sim)
 
-The project includes a full Python CPU simulator (`simulate.py`) that emulates Otto's hardware. It uses the same kernel ROM and instruction set as the physical device.
+The project simulator is `otto-sim`, a microcode-level model of the Otto CPU. Launch it from the repository root with `./otto-sim`. The shortcut builds `sim/target/release/otto-sim` when that binary is missing.
 
-### Python Environment
-
-Requires Python 3.10+ (uses `match/case`). A venv is configured at `.venv/`:
-
-```bash
-source .venv/bin/activate   # Always activate before running simulator
-```
+By default the simulator runs the kernel boot-test suite before the session. Automated tests pass `--no-boot-tests`. `--max-cycles` counts microsteps.
 
 ### Running the Simulator
 
 ```bash
 # Basic mode: kernel boots, I/O via stdin/stdout
-python simulate.py
+./otto-sim
 
 # Load a program binary at default address (0x8400)
-python simulate.py --program roms/apps/current/asm/myapp.bin
+./otto-sim --program roms/apps/current/asm/myapp.bin
 
 # Load at a specific address
-python simulate.py --program roms/apps/current/asm/myapp.bin --address 0x8400
+./otto-sim --program roms/apps/current/asm/myapp.bin --address 0x8400
 
 # Virtual serial port mode (use minicom or other terminal emulator)
-python simulate.py --simulate-serial
+./otto-sim --simulate-serial
 ```
 
 ### Headless Mode (for automated testing)
 
-The simulator supports a headless mode for batch/CI usage and automated testing by Claude:
-
 ```bash
-# Autorun: kernel boots, auto-executes program at 0x8400, no TTY needed
-python simulate.py --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 1000000
-
-# With --quiet: suppress kernel output, show only application output
-python simulate.py --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 1000000 --quiet
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 5000000 --quiet
 ```
 
 **Flags**:
-- `--headless`: disables TTY (`termios`/`tty.setcbreak`), no stdin reading. Output still goes to stdout.
-- `--autorun`: implies `--headless`. Pre-loads `r` + CR in the keyboard buffer so the kernel automatically executes the program at the default address (0x8400) after boot.
-- `--max-cycles N`: safety limit on CPU cycles. When reached, the simulator exits. Prevents infinite loops. Set to 0 for unlimited (default).
-- `--quiet`: suppresses serial output from kernel code. Only shows output produced while the application is running (including kernel API calls like `ACIA_SEND_STRING` made by the app).
+- `--headless`: disables TTY, no stdin reading. Output still goes to stdout.
+- `--autorun`: implies `--headless` and requires `--program`. Pre-loads the kernel `r` command for the load address.
+- `--max-cycles N`: safety limit on microsteps. When reached, the simulator exits. Set to 0 for unlimited (default).
+- `--quiet`: suppresses serial output from kernel code. Only shows output produced while the application is running.
+- `--no-boot-tests`: skip the startup boot-test preflight.
+- `--ch376` / `--ch376-dir`: emulate the CH376 USB stick.
+- `--dump-regs FILE`: write registers to JSON on exit.
 
-**App execution tracking**: in `--autorun` mode, the simulator automatically detects when the program starts (PC enters app space after the autorun input is consumed) and when it returns (PC back in kernel with SP restored above the JSR level). This means:
-- Programs ending with `RTS` exit cleanly (no timeout needed)
+**App execution tracking**: in `--autorun` mode, the simulator detects when the program starts and when it returns to the kernel.
+- Programs ending with `RTS` exit cleanly
 - Programs ending with `HLT` also exit cleanly
 - `--max-cycles` is only a safety net for infinite loops
 
 **Exit codes** (headless mode):
 - `0`: program completed successfully (via RTS or HLT)
-- `1`: max-cycles reached (timeout / infinite loop)
-- `2`: execution error (invalid opcode, bad memory access)
+- `1`: max-cycles reached, or boot tests failed
+- `2`: execution error or bad arguments
 
-**Register dump** (`--dump-regs <file>`): saves all CPU registers, flags, cycle count, and stop reason to a JSON file on exit. Use this to verify program results in CI/CD pipelines:
-
-```bash
-python simulate.py --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 1000000 --quiet --dump-regs /tmp/regs.json
-```
-
-Output JSON contains: `A`, `X`, `Y`, `D`, `E`, `OUT`, `PC`, `SP`, `flags` (Z/N/C/I/O), `cycles`, `stop_reason` ("completed", "halted", "timeout", "error").
-
-**Workflow for compiling and testing assembly programs**:
+**Register dump** (`--dump-regs <file>`): saves CPU registers, flags, microstep count, and stop reason to a JSON file on exit.
 
 ```bash
-source .venv/bin/activate
-
-# 1. Compile
-customasm apps/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin
-
-# 2. Run in simulator and check output
-python simulate.py --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 1000000 --quiet
-
-# 3. Check exit code
-echo $?   # 0 = success
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 5000000 --quiet --dump-regs /tmp/regs.json
 ```
 
-Programs can end with either `RTS` (return to kernel, simulator detects and exits) or `HLT` (halt CPU directly). Both work seamlessly in autorun mode.
+Output JSON contains: `A`, `X`, `Y`, `D`, `E`, `OUT`, `PC`, `SP`, `IR`, `T`, `MAR`, `flags` (Z/N/C/I/O), `cycles`, `stop_reason`.
 
 ### Simulator Architecture
 
-The simulator (`OttoCPU` class in `simulate.py`) faithfully emulates:
+`otto-sim` steps the control-word ROMs generated by `scripts/python/microcode.py`:
 
-- **All CPU registers**: A, D, E, X, Y, OUT, PC (24-bit), SP (16-bit), INT, IR
-- **All flags**: Z, N, C, I, O, HLT
-- **Full 24-bit address space**: 192 KB (`bytearray(0x030000)`)
-- **Memory regions** with read-only enforcement for ROM
-- **Instruction execution** via `exec()` on microcode-defined simulation strings from `scripts/python/microcode.py`
-- **Cycle counting**: tracks total cycles, distinguishing branch taken/not-taken
+- CPU registers: A, D, E, X, Y, OUT, PC (24-bit), SP (16-bit), IR, T, MAR
+- Flags: Z, N, C, I, O
+- Full 24-bit address space
+- Kernel ROM from `roms/system/kernel-rom.bin` and control ROMs `cw1-rom.bin` … `cw6-rom.bin`
+- Cycle counting in microsteps
 
 ### Memory Regions in Simulator
 
 | Region | Start | End | Read-only | I/O |
 |--------|-------|-----|-----------|-----|
-| rom | 0x0000 | 0x3FFF | Yes | No |
-| pmachine | 0x4000 | 0x5FFF | Yes | No |
+| rom | 0x0000 | 0x5FFF | Yes | No |
 | ram | 0x8000 | 0xFFFF | No | No |
 | ram_ext_1 | 0x010000 | 0x01FFFF | No | No |
 | ram_ext_2 | 0x020000 | 0x02FFFF | No | No |
@@ -695,85 +669,41 @@ The simulator (`OttoCPU` class in `simulate.py`) faithfully emulates:
 ### I/O Simulation
 
 **Serial (ACIA)**:
-- **0x6020** (read): returns status - `0x03` if data available, `0x02` if empty
-- **0x6021** (read): returns next byte from serial port or keyboard queue
-- **0x6021** (write): sends byte to serial port, or prints to stdout if no serial
-- **0x6022/0x6023**: ACIA #2 (CH376). Without `--ch376`, reads idle (TX empty, no RX) so kernel storage fails cleanly. With `--ch376`, a minimal CH376S UART emulator (`scripts/python/ch376_sim.py`) backs a host directory as the USB stick (default `roms/sim/ch376/`).
+- **0x6020** (read): status
+- **0x6021** (read/write): receive/transmit
+- **0x6022/0x6023**: ACIA #2 (CH376). Without `--ch376`, reads stay idle. With `--ch376`, the emulator in `sim/src/ch376.rs` backs a host directory as the USB stick (default `roms/sim/ch376/`).
 
 **CH376 emulator** (`--ch376`):
-- Maps `roms/sim/ch376/` (or `--ch376-dir <path>`) as the FAT root: mount, listing,
-  file open/create/read/write/erase, directory create/remove.
+- Maps `roms/sim/ch376/` (or `--ch376-dir <path>`) as the FAT root.
 - Enough for shell USB cmds, `STORAGE_*` API, and `apps/storage_smoke.asm`.
-- Sample stick layout under `roms/sim/ch376/` (`HELLO.TXT`, `DEMO.BIN`, `EDIT.BIN`, `BIN/`, …).
-  `scripts/build-apps.sh` refreshes selected stick binaries from current apps.
 
 ```bash
-# Shell: mount + list (dirs first) + quit
-python simulate.py --ch376 --headless --input $'mount\rdir\r' --max-cycles 15000000
+./otto-sim --no-boot-tests --ch376 --headless --input $'mount\rdir\r' --max-cycles 10000000
 
-# storage_smoke round-trip (needs rebuilt kernel ROM)
-python simulate.py --ch376 --autorun --program roms/apps/current/asm/storage_smoke.bin \
-  --max-cycles 8000000 --quiet
+./otto-sim --no-boot-tests --ch376 --autorun --program roms/apps/current/asm/storage_smoke.bin \
+  --max-cycles 10000000 --quiet
 ```
 
 **Two modes**:
-1. **stdin/stdout** (default): keyboard input is queued via `push_key()`, serial output goes to `print()`. Enter key (0x0A) is converted to CR (0x0D).
-2. **Virtual serial port** (`--simulate-serial`): creates virtual serial ports via `PyVirtualSerialPorts`. Connect with `minicom --device <port>` at 115200 baud.
+1. **stdin/stdout** (default): Enter (0x0A) is converted to CR (0x0D). Serial and PTY bytes stay binary, so XMODEM payloads may contain `0x0A`.
+2. **Virtual serial port** (`--simulate-serial` or `--pty`): creates a PTY. Connect with `minicom` at 115200 baud. The client must use a raw TTY so XMODEM frames are not translated.
 
 ### Hot-Reload of Program Binaries
 
-When `--program` is used, the simulator watches the binary file for changes using `watchdog`. If the file is recompiled, it is automatically reloaded into memory at the specified address, allowing rapid edit-compile-test cycles without restarting the simulator.
-
-### Interactive Development Workflow
-
-For interactive development with hot-reload:
-
-```bash
-source .venv/bin/activate
-
-# Terminal 1: Start simulator with the program
-python simulate.py --program roms/apps/current/asm/myapp.bin
-
-# Terminal 2: Edit and recompile (auto-reloaded by simulator)
-customasm apps/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin
-```
-
-The simulator runs the kernel first (boots from ROM at 0x0000), which initializes the system. In the kernel menu, type `r` + Enter to execute the loaded program. The program runs until `RTS` (returns to kernel) or `HLT` (halts CPU, exits simulator).
-
-### Simulator Exit
-
-- `HLT` instruction sets `cpu.HLT = True`, stopping the main loop
-- On exit, prints `OUT` register value: `System halted. OUT registry: 0x{value}`
-- The `OUT` register can be used as a return code: `LDO 0xAA` sets OUT to 0xAA before halting
-- Any execution error prints the faulting opcode
+When `--program` is used outside headless mode, the simulator reloads the binary if the file changes.
 
 ### DMP Instruction (Simulator-Only)
 
-The `DMP` (0xF7) instruction is a debug aid that dumps register state to the simulator console. It has no effect on real hardware. Use it for debugging:
+The `DMP` (0xF7) instruction dumps register state to the simulator terminal (stderr). It has no effect on real hardware.
 
-```assembly
-DMP         ; Print all register values to simulator console
-```
-
-### Dependencies
-
-All dependencies are installed in `.venv/` (Python 3.11):
+### Test suite
 
 ```bash
-pip install pyserial     # Serial port support
-pip install watchdog     # File change monitoring for hot-reload
-pip install intelhex     # Intel HEX file format support
-# PyVirtualSerialPorts is included in the project (virtualserialports module)
+source .venv/bin/activate
+./tests/run.sh
 ```
 
-### Key Implementation Details
-
-- Instructions are loaded from `scripts/python/microcode.py`'s `INSTRUCTIONS_SET` dictionary
-- Each instruction has a `sim` field (Python code string executed via `exec()`) and cycle counts
-- The simulator calls `verifyInstructionSet()` at startup to validate opcodes
-- Unimplemented instructions produce a warning at startup
-- ROM is loaded from `roms/system/kernel-rom.bin` (first 16 KB) and `roms/system/pmachine.bin` (remaining, extracted from unified build) at boot
-- Stack operations: `push()` writes at SP then decrements, `pop()` increments SP then reads
+See `tests/README.md`.
 
 ## Pascal P-Machine
 
@@ -862,7 +792,7 @@ source .venv/bin/activate
 python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
 
 # 2. Run in simulator (works with standard --autorun)
-python simulate.py --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 1000000 --quiet
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
 
 # 3. Check exit code
 echo $?   # 0 = success
@@ -946,7 +876,7 @@ The line editor and single-pass Pascal compiler are **not** in ROM: build output
 | `i` / `i N` | Insert lines (at end / at position N) |
 | `d N` / `d N-M` | Delete line / range |
 | `e N` | Edit line N |
-| `lo` | Load — paste program from terminal, empty line to stop |
+| `lo` | Load — paste program from terminal, two empty lines to stop |
 | `r` | Run — compile and execute |
 | `h` | Help |
 | `q` | Quit to kernel |
@@ -959,7 +889,7 @@ Source is stored in expansion RAM page 1 (0x010000+), up to 255 lines with 80 by
 source .venv/bin/activate
 
 # Load IDE at 0x020000, autorun kernel with r020000, then drive the editor (q = quit to kernel)
-python simulate.py --autorun --program roms/apps/current/asm/tinypascal_ide.bin --address 0x020000 \
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/tinypascal_ide.bin --address 0x020000 \
   --max-cycles 5000000 --input $'lo\rprogram T;\rbegin\rwriteln(42)\rend.\r\r\rr\rq\r'
 ```
 
@@ -977,11 +907,11 @@ Use `pascal/examples/tinypascal_suite.pas` as a minimal regression suite so the 
 source .venv/bin/activate
 python pascal_compiler.py pascal/examples/tinypascal_suite.pas \
   -o roms/apps/current/pascal/tinypascal_suite.bin
-python simulate.py --autorun --program roms/apps/current/pascal/tinypascal_suite.bin \
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/tinypascal_suite.bin \
   --max-cycles 4000000 --quiet
 ```
 
-Expected output includes `--- suite ---`, numeric lines, `proc_ok`, `str_lit`, `not_ok`, `--- done ---`, exit code `0`.
+Expected output includes `--- suite ---`, numeric lines, `proc_ok`, `str_eq`, `not_ok`, `--- done ---`, exit code `0`.
 
 **On-board IDE @ 0x020000 with `lo` + `r`:** `apps/tinypascal_ide.asm` builds to `roms/apps/current/asm/tinypascal_ide.bin`. Load it at **0x020000** in the simulator; autorun sends `r020000` and starts the IDE.
 
@@ -989,16 +919,16 @@ Automated paste + compile + run:
 
 ```bash
 source .venv/bin/activate
-python pascal/tools/run_tinypascal_suite.py
+python tests/pascal/run_tinypascal_suite.py
 ```
 
 Also run the Python cross path in the same check:
 
 ```bash
-python pascal/tools/run_tinypascal_suite.py --cross
+python tests/pascal/run_tinypascal_suite.py --cross
 ```
 
-**Success criteria (on-board):** after `Compiling...` you see **`OK (`** and no **`Err L`**. For the same input sequence as the script, see `pascal/tools/run_tinypascal_suite.py` (`n`, `lo`, source lines, empty line, `r`, `q`).
+**Success criteria (on-board):** after `Compiling...` you see **`OK (`** and no **`Err L`**. For the same input sequence as the script, see `tests/pascal/run_tinypascal_suite.py` (`n`, `lo`, source lines, two empty lines, `r`, `q`).
 
 The on-board compiler supports the full Tiny Pascal language including procedures, functions, arrays, recursion, and nested scopes.
 
@@ -1008,7 +938,9 @@ The on-board compiler supports the full Tiny Pascal language including procedure
 .venv/                   - Python 3.11 virtual environment
 assembly/ruledef.asm     - Instruction set definitions for CustomASM
 generate-all.sh          - Full build (ROM + apps)
-simulate.py              - CPU simulator
+otto-sim                 - Simulator launcher
+sim/                     - Microcode simulator sources and unit tests
+tests/                   - Host, Pascal, and documentation checks
 pascal_compiler.py       - Tiny Pascal to P-code compiler
 scripts/                 - Build implementation (see scripts/README.md)
   build-apps.sh          - App compiler

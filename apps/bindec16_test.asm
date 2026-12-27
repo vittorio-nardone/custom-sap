@@ -3,7 +3,7 @@
 ; BINDEC16 / ACIA_SEND_DECIMAL16S regression + cycle harness
 ;
 ; Prints a fixed suite of signed 16-bit values (one per line).
-; Output must match scripts/python/test_bindec16.py expectations.
+; Output must match tests/host/test_bindec16.py expectations.
 ; =========================================================
 
 #include "../assembly/ruledef.asm"

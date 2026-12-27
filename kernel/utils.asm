@@ -280,7 +280,7 @@ WAIT_MS:
         rts
 
 ; Exactly 10 000 CPU cycles from entry through RTS @ 1 MHz (= 10 ms)
-; (Calibrated with simulate.py: two DEY sweeps + DEX pads LDX#23 / LDX#255 + 3 NOP)
+; (Calibrated in the simulator: two DEY sweeps + DEX pads LDX#23 / LDX#255 + 3 NOP)
 WAIT_10MS_APPROX:
         ldx 0x02
 .w10_1:

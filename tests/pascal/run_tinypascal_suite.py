@@ -4,8 +4,8 @@ Esegue la suite TinyPascal tramite il simulatore: carica tinypascal_ide.bin a 0x
 autorun r020000, poi comandi editor n / lo / incolla sorgente / r.
 
 Uso (dalla root del repo, venv attivo):
-  python pascal/tools/run_tinypascal_suite.py
-  python pascal/tools/run_tinypascal_suite.py --cross   # anche compile+run Python a 0x8400
+  python tests/pascal/run_tinypascal_suite.py
+  python tests/pascal/run_tinypascal_suite.py --cross   # anche compile+run Python a 0x8400
 
 Exit 0 se compare "OK (" dopo Compiling e non compare "Err L".
 """
@@ -35,8 +35,8 @@ def build_ide_lo_input(suite_path: Path) -> str:
 
 def run_simulate(extra_input: str, max_cycles: int) -> tuple[int, str]:
     cmd = [
-        sys.executable,
-        str(ROOT / "simulate.py"),
+        str(ROOT / "otto-sim"),
+        "--no-boot-tests",
         "--autorun",
         "--program",
         str(IDE_BIN),
@@ -85,8 +85,8 @@ def run_python_cross(suite_path: Path, max_cycles: int) -> int:
         return r1.returncode
     r2 = subprocess.run(
         [
-            sys.executable,
-            str(ROOT / "simulate.py"),
+            str(ROOT / "otto-sim"),
+            "--no-boot-tests",
             "--autorun",
             "--program",
             str(out_bin),
@@ -112,11 +112,11 @@ def main() -> int:
         default=DEFAULT_SUITE,
         help="File .pas della suite (default: pascal/examples/tinypascal_suite.pas)",
     )
-    ap.add_argument("--max-cycles", type=int, default=12_000_000)
+    ap.add_argument("--max-cycles", type=int, default=20_000_000)
     ap.add_argument(
         "--cross",
         action="store_true",
-        help="Esegue anche pascal_compiler.py + simulate su binario a 0x8400",
+        help="Esegue anche pascal_compiler.py + otto-sim su binario a 0x8400",
     )
     ap.add_argument("-q", "--quiet", action="store_true", help="Non stampare tutto lo stdout")
     args = ap.parse_args()
@@ -127,7 +127,7 @@ def main() -> int:
 
     if args.cross:
         print("--- Cross-compiler (Python) + P-Machine @ 0x8400 ---")
-        cr = run_python_cross(args.suite, min(args.max_cycles, 4_000_000))
+        cr = run_python_cross(args.suite, min(args.max_cycles, 5_000_000))
         if cr != 0:
             return cr
 
@@ -141,7 +141,7 @@ def main() -> int:
             print(p, file=sys.stderr)
         return 1
     if code != 0:
-        print(f"simulate.py exit {code}", file=sys.stderr)
+        print(f"otto-sim exit {code}", file=sys.stderr)
         return code
     print("OK: compilazione on-board riuscita (messaggio OK + nessun Err L)")
     return 0

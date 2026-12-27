@@ -85,7 +85,7 @@ Fase 0 results: [`docs/otto-link-spike-results.md`](../../docs/otto-link-spike-r
 - Lab USB: `OTTO_LINK_USB_LAB=1` — type `!` on USB Serial to enter; host helper:
   `python scripts/python/otto_link_spike_host.py --port … bang|ping|exit`
 - On `DISP.MODE=1`: switches to **VGA4 256×192** canvas (`otto_link_gfx`); `LINK.EXIT` restores text
-- Lab: `OTTO_USB_AS_ACIA=1` treats USB CDC RX as Otto TX (for `simulate.py --serial-device`)
+- Lab: `OTTO_USB_AS_ACIA=1` treats USB CDC RX as Otto TX (for `./otto-sim --serial-device`)
 
 Spikes remain under [`spikes/`](spikes/README.md). Host helper:
 `python scripts/python/otto_link_spike_host.py --port … bang|ping|disp-mode|disp-clear|disp-xor|exit`
@@ -104,10 +104,10 @@ PORT=/dev/cu.usbserial-XXXX ./devices/vga32/build.sh upload
 
 ## Simulator bridge
 
-With Otto running in `simulate.py`, map the emulated ACIA to the VGA32 UART USB port:
+With Otto running in `./otto-sim`, map the emulated ACIA to the VGA32 UART USB port:
 
 ```bash
-python simulate.py --serial-device /dev/cu.usbserial-XXXX
+./otto-sim --serial-device /dev/cu.usbserial-XXXX
 ```
 
 See the root `README.md` for full simulator options.

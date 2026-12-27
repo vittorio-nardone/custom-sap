@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,14 +12,14 @@ ROOT = Path(__file__).resolve().parents[2]
 def main() -> None:
     proc = subprocess.run(
         [
-            sys.executable,
-            str(ROOT / "simulate.py"),
+            str(ROOT / "otto-sim"),
+            "--no-boot-tests",
             "--ch376",
             "--headless",
             "--input",
             "mount\rdir\r",
             "--max-cycles",
-            "20000000",
+            "10000000",
         ],
         cwd=ROOT,
         capture_output=True,
@@ -32,11 +31,8 @@ def main() -> None:
         raise SystemExit("FAIL: mount did not report OK")
     if "?unknown" in out:
         print(out)
-        raise SystemExit(
-            "FAIL: shell returned ?unknown (builtin table page-cross?)"
-        )
+        raise SystemExit("FAIL: shell returned ?unknown (builtin table page-cross?)")
     if "HELLO.TXT" not in out and "hello.txt" not in out.upper():
-        # listing prints 8.3 and optional LFN
         if "HELLO" not in out:
             print(out)
             raise SystemExit("FAIL: dir listing missing HELLO.TXT")

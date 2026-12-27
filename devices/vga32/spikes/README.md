@@ -40,9 +40,11 @@ Open USB Serial monitor at **115200**; copy heap lines into
 
 ## Host helpers (no board required for framing unit tests)
 
+The USB host helper `scripts/python/otto_link_spike_host.py` needs `pyserial` (`pip install pyserial`). The simulator itself does not.
+
 ```bash
 source .venv/bin/activate
-python scripts/python/test_otto_link_framing.py
+python tests/host/test_otto_link_framing.py
 
 # Against spike_d_link USB port:
 python scripts/python/otto_link_spike_host.py --port /dev/cu.usbserial-XXXX bang

@@ -114,8 +114,8 @@ In the simulator (virtual stick under `roms/sim/ch376/`):
 
 ```bash
 source .venv/bin/activate
-python simulate.py --ch376 --autorun --program roms/apps/current/asm/storage_smoke.bin \
-  --max-cycles 8000000 --quiet
+./otto-sim --no-boot-tests --ch376 --autorun --program roms/apps/current/asm/storage_smoke.bin \
+  --max-cycles 10000000 --quiet
 ```
 
 On hardware: CH376 module on ACIA #2 and a FAT-formatted USB stick.

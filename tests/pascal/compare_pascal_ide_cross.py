@@ -2,13 +2,13 @@
 """
 Confronta l'output P-Machine tra cross-compiler (Python) e compilatore on-board (IDE a 0x020000).
 
-Per ogni pascal/examples/*.pas: compila con pascal_compiler.py, esegue in simulate --quiet;
+Per ogni pascal/examples/*.pas: compila con pascal_compiler.py, esegue in otto-sim;
 poi esegue tinypascal_ide.bin con n/lo/.../r (due linee vuote terminano lo) e estrae il blocco
 tra "P-Machine (...): started" e "execution complete".
 
 Uso (venv attivo, dalla root):
-  python pascal/tools/compare_pascal_ide_cross.py
-  python pascal/tools/compare_pascal_ide_cross.py --only hello.pas
+  python tests/pascal/compare_pascal_ide_cross.py
+  python tests/pascal/compare_pascal_ide_cross.py --only hello.pas
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "pascal" / "examples"
-IDE_BIN = ROOT / "roms" / "apps" / "asm" / "tinypascal_ide.bin"
+IDE_BIN = ROOT / "roms" / "apps" / "current" / "asm" / "tinypascal_ide.bin"
 
 PM_BLOCK = re.compile(
     r"P-Machine \([^)]+\): started\r?\n(.*)\r?\nP-Machine \([^)]+\): execution complete",
@@ -42,10 +42,10 @@ SKIP_COMPARE: dict[str, str] = {
 
 # cicli extra per esempi pesanti
 MAX_CYCLES: dict[str, int] = {
-    "tinypascal_suite.pas": 18_000_000,
-    "vt100_demo.pas": 12_000_000,
-    "string_readln_delay.pas": 12_000_000,
-    "float_func.pas": 8_000_000,
+    "tinypascal_suite.pas": 20_000_000,
+    "vt100_demo.pas": 20_000_000,
+    "string_readln_delay.pas": 20_000_000,
+    "float_func.pas": 20_000_000,
 }
 
 
@@ -74,11 +74,9 @@ def build_ide_input(pas_path: Path, after_run: str) -> str:
 
 
 def run_cross(bin_path: Path, max_cycles: int, extra_input: str) -> tuple[int, str]:
-    # No --quiet: con --input in coda a KEY, _app_started in simulate può restare false
-    # e --quiet sopprimerebbe l'output del programma.
     cmd = [
-        sys.executable,
-        str(ROOT / "simulate.py"),
+        str(ROOT / "otto-sim"),
+        "--no-boot-tests",
         "--autorun",
         "--program",
         str(bin_path),
@@ -94,8 +92,8 @@ def run_cross(bin_path: Path, max_cycles: int, extra_input: str) -> tuple[int, s
 
 def run_ide(inp: str, max_cycles: int) -> tuple[int, str]:
     cmd = [
-        sys.executable,
-        str(ROOT / "simulate.py"),
+        str(ROOT / "otto-sim"),
+        "--no-boot-tests",
         "--autorun",
         "--program",
         str(IDE_BIN),
@@ -152,7 +150,7 @@ def main() -> int:
         tdir = Path(td)
         for pas in files:
             rel = pas.name
-            max_c = MAX_CYCLES.get(rel, 12_000_000)
+            max_c = MAX_CYCLES.get(rel, 20_000_000)
             extra = READLN_EXTRA.get(rel, "")
 
             if rel in SKIP_COMPARE:
@@ -166,7 +164,7 @@ def main() -> int:
 
             cr, cross_out = run_cross(bin_path, max_c, extra)
             if cr != 0:
-                failures.append(f"{rel}: simulate cross exit {cr}")
+                failures.append(f"{rel}: otto-sim cross exit {cr}")
                 continue
             cross_body = extract_pm_body(cross_out)
             if cross_body is None:
@@ -176,7 +174,7 @@ def main() -> int:
             ide_in = build_ide_input(pas, extra)
             ir, ide_out = run_ide(ide_in, max_c)
             if ir != 0:
-                failures.append(f"{rel}: simulate IDE exit {ir}")
+                failures.append(f"{rel}: otto-sim IDE exit {ir}")
                 continue
             if "Err L" in ide_out:
                 failures.append(f'{rel}: IDE: "Err L"')

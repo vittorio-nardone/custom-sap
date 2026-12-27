@@ -1,4 +1,4 @@
-//! Minimal CH376S UART emulator. Protocol matches `scripts/python/ch376_sim.py`.
+//! Minimal CH376S UART emulator for the virtual USB stick.
 
 use std::collections::{HashMap, VecDeque};
 use std::fs;

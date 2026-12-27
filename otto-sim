@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Launch the Otto microcode simulator from the repository root.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+BIN="$ROOT/sim/target/release/otto-sim"
+if [ ! -x "$BIN" ]; then
+    cargo build --release --manifest-path "$ROOT/sim/Cargo.toml" --target-dir "$ROOT/sim/target"
+fi
+
+exec "$BIN" "$@"

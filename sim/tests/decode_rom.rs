@@ -22,7 +22,13 @@ fn sei_fetch_and_body_match_rom_polarity() {
 #[test]
 fn lda_immediate_loads_accumulator_from_memory() {
     let roms = roms();
-    let step = Control::decode(roms.control_word(eeprom_addr(0xA9, 2)));
-    assert!(step.eram && step.lzn && step.epcaddr && step.memaddrvalid && step.cpc);
-    assert_eq!(step.load_sel, 0b001);
+    // Body is two microsteps: load the immediate, then increment PC.
+    let load = Control::decode(roms.control_word(eeprom_addr(0xA9, 2)));
+    assert!(load.eram && load.lzn && load.epcaddr && load.memaddrvalid);
+    assert!(!load.cpc);
+    assert_eq!(load.load_sel, 0b001);
+
+    let inc = Control::decode(roms.control_word(eeprom_addr(0xA9, 3)));
+    assert!(inc.cpc && inc.nop_end);
+    assert!(!inc.eram && !inc.epcaddr);
 }

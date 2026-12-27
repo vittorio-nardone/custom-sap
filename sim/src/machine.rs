@@ -146,7 +146,7 @@ impl Machine {
         self.sample_serial_irq();
     }
 
-    /// Keyboard byte. `simulate.py` turns a terminal LF into the CR the kernel expects.
+    /// Keyboard byte. A terminal LF is turned into the CR the kernel expects.
     pub fn push_key(&mut self, byte: u8) {
         let byte = if byte == 0x0A { 0x0D } else { byte };
         self.push_rx(byte);

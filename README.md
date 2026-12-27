@@ -55,6 +55,9 @@ This repository houses the complete design files and software components for the
 * **assembly/** - Instruction set architecture definitions
   * Compatible with [CustomASM](https://github.com/hlorenzi/customasm)
   * Defines Otto's complete instruction set
+* **otto-sim** - Simulator launcher
+* **sim/** - Microcode simulator
+* **tests/** - Regression suite (`./tests/run.sh`)
 * **scripts/** - Build toolchain (kernel ROM, apps, ABI snapshots, catalog)
   * See `scripts/README.md` for layout and commands
   * Python sources in `scripts/python/` (microcode, lookup tables, symbols, …)
@@ -117,24 +120,24 @@ See `kernel/abi/README.md` and `scripts/README.md` for kernel ABI snapshots and 
    ```bash
    # Cross-compile on host PC
    python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
-   python simulate.py --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 1000000 --quiet
+   ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
 
    # Or load the TinyPascal IDE app at 0x020000 (u020000 / r020000)
-   python simulate.py --autorun --program roms/apps/current/asm/tinypascal_ide.bin \
+   ./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/tinypascal_ide.bin \
      --address 0x020000 --max-cycles 5000000
    ```
 
 ## Otto simulator
 
-Otto Simulator is a Python application that emulates Otto's hardware architecture. The simulator uses the same kernel and implements the identical instruction set as the physical device.
+Otto Simulator is `otto-sim`, a microcode-level model of Otto's hardware. Launch it from the repository root with `./otto-sim`. The shortcut builds the release binary when needed. By default it runs the kernel boot-test suite before the session; automated runs pass `--no-boot-tests`. `--max-cycles` counts microsteps.
 
 **Terminal options:**
 
 | Mode | Command |
 |------|---------|
-| Local stdin/stdout | `python simulate.py` |
-| Virtual serial (minicom) | `python simulate.py --simulate-serial` |
-| **VGA32 console** (hardware) | `python simulate.py --serial-device /dev/cu.usbserial-XXXX` |
+| Local stdin/stdout | `./otto-sim` |
+| Virtual serial (minicom) | `./otto-sim --simulate-serial` |
+| **VGA32 console** (hardware) | `./otto-sim --serial-device /dev/cu.usbserial-XXXX` |
 
 With `--serial-device`, the emulated ACIA is mapped to a USB serial adapter on the VGA32 Otto UART. See `devices/vga32/README.md` for wiring and firmware flash.
 
@@ -144,14 +147,14 @@ With `--serial-device`, the emulated ACIA is mapped to a USB serial adapter on t
 source .venv/bin/activate
 
 # Interactive kernel on the VGA display
-python simulate.py --serial-device /dev/cu.usbserial-XXXX
+./otto-sim --serial-device /dev/cu.usbserial-XXXX
 
 # Load a program; use 'r' + Enter on the VGA keyboard to run it
-python simulate.py --serial-device /dev/cu.usbserial-XXXX \
+./otto-sim --serial-device /dev/cu.usbserial-XXXX \
   --program roms/apps/current/asm/helloworld.bin
 
 # Autorun: send 'r'+CR on the serial line and exit when the app returns
-python simulate.py --serial-device /dev/cu.usbserial-XXXX \
+./otto-sim --serial-device /dev/cu.usbserial-XXXX \
   --autorun --program roms/apps/current/asm/helloworld.bin --max-cycles 1000000
 ```
 
@@ -160,7 +163,7 @@ Use `ls /dev/cu.*` to find your adapter. `--serial-device` and `--simulate-seria
 The simulator can also load a binary and watch the file for changes (interactive local mode):
 
 ```bash
-python simulate.py --program roms/apps/current/asm/_test_.bin
+./otto-sim --program roms/apps/current/asm/_test_.bin
 ```
 
 ### Headless mode
@@ -168,21 +171,23 @@ python simulate.py --program roms/apps/current/asm/_test_.bin
 The simulator supports a headless mode for automated testing and CI/CD pipelines. In this mode, no interactive terminal is required: the kernel boots, automatically executes the loaded program, and exits when the program completes (either via `RTS` or `HLT`).
 
 ```bash
-python ./simulate.py --autorun --program roms/apps/current/asm/helloworld.bin --max-cycles 1000000 --quiet
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/helloworld.bin --max-cycles 5000000 --quiet
 ```
 
 Available flags:
 * `--headless` - Run without TTY (no stdin, no termios)
-* `--autorun` - Automatically execute the loaded program after kernel boot (implies `--headless`)
-* `--max-cycles N` - Safety limit on CPU cycles to prevent infinite loops (0 = unlimited)
+* `--autorun` - Automatically execute the loaded program after kernel boot (implies `--headless`, requires `--program`)
+* `--max-cycles N` - Safety limit on microsteps to prevent infinite loops (0 = unlimited)
+* `--no-boot-tests` - Skip the startup boot-test preflight
+* `--ch376` - Emulate the CH376 USB stick from `roms/sim/ch376/`
 * `--quiet` - Suppress kernel output, show only application output
-* `--dump-regs <file>` - Save CPU registers, flags, cycle count, and stop reason to JSON on exit
+* `--dump-regs <file>` - Save CPU registers, flags, microstep count, and stop reason to JSON on exit
 * `--input '...'` - Pre-load keyboard/serial input after boot (use `\r` for CR)
 * `--serial-device <path>` - Real serial port for ACIA I/O (VGA32 Otto UART)
 * `--serial-baud N` - Baud rate for `--serial-device` (default: 115200)
-* `--simulate-serial` - Virtual serial port pair for minicom
+* `--simulate-serial` - Virtual serial port pair for minicom (`--pty` is the same mode)
 
-Exit codes: `0` = success, `1` = timeout, `2` = execution error.
+Exit codes: `0` = success, `1` = timeout or boot tests failed, `2` = execution error or bad arguments.
 
 <img src="media/otto-kernel.png" width="600">
 
@@ -206,7 +211,7 @@ See `pascal/LANGUAGE.md` for the full language reference.
 
 ```bash
 python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
-python simulate.py --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 1000000 --quiet
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
 ```
 
 ### On-board editor (on Otto or in simulator)
@@ -215,11 +220,10 @@ Load the IDE at 0x020000, then use `lo` to paste a program and `r` to compile an
 
 ```
 > r020000
-Pascal …
-H=help
-
-> lo
-Paste, end w/empty:
+Project OTTO TinyPascal editor/compiler - v0.2
+Type H for help.
+P>lo
+Paste source, end with two empty lines:
 program Factorial;
 var n: integer;
 function fact(x: integer): integer;
@@ -232,9 +236,10 @@ begin
     writeln(fact(n))
 end.
 
-  11 ok
-> r
-Compiling..OK(90B)
+
+11 lines loaded.
+P>r
+Compiling... OK (92 bytes)
 1
 2
 6
@@ -299,15 +304,17 @@ cargo install customasm
 pip install intelhex
 ```
 
-### Python libraries required by the simulator
+### Test suite
 ```sh
-pip install pyserial
-pip install watchdog
+source .venv/bin/activate
+./tests/run.sh
 ```
+
+See `tests/README.md`. The full suite also runs automatically on pull requests.
 
 # Serial communication
 
-**Console:** optional VGA32 setup (`devices/vga32/`) or a USB serial adapter on Otto's ACIA for `simulate.py --serial-device` / minicom.
+**Console:** optional VGA32 setup (`devices/vga32/`) or a USB serial adapter on Otto's ACIA for `./otto-sim --serial-device` / minicom.
 
 For direct Otto CPU upload and minicom (kernel ROM workflow, XMODEM):
 
@@ -320,7 +327,6 @@ minicom --device /dev/cu.usbserial-A50285BI  -c on
 # Credits
 
 * porting of the ["XMODEM/CRC Receiver for the 65C02" by Daryl Rictor & Ross Archer](https://codebase64.org/doku.php?id=base:xmodem-receive)
-* the great ["virtual serial port" Python library by Ezra Morris](https://github.com/ezramorris/PyVirtualSerialPorts)  
 
 # License
 

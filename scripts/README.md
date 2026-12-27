@@ -20,7 +20,7 @@ scripts/
     7seg.py              7-segment display EEPROM generator
 ```
 
-All Python build scripts live under `scripts/python/` and assume the current working directory is the repo root.
+All Python build scripts live under `scripts/python/` and assume the current working directory is the repo root. The regression suite lives in `tests/`; run it with `./tests/run.sh`. The simulator launcher is `./otto-sim`.
 
 Run from the repository root:
 

@@ -13,7 +13,6 @@ for that kernel:
 | `symbols.txt` | Raw symbol map from the kernel build |
 | `symbols.asm` | `#const` definitions included by apps |
 | `kernel-rom.bin` | Matching ROM image (simulator / reference) |
-| `kernel-rom.bin` | Matching ROM image (simulator / reference) |
 | `manifest.json` | Version, build date, git commit, ROM size, `ot_header` |
 
 `ot_header` in `manifest.json` indicates whether built app binaries include the
