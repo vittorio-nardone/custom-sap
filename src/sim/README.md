@@ -8,6 +8,8 @@
 
 The launcher builds `src/sim/target/release/otto-sim` when needed. By default the kernel boot-test suite runs first, using `roms/selftest/kernel-rom.bin` when that image is current. Automated tests pass `--no-boot-tests`. `--max-cycles` counts microsteps.
 
+Interactive stdin/stdout sessions quit with `Ctrl+C`. `Ctrl+]` then `q` also quits. The hotkey applies to the local terminal; `--pty` and `--serial-device` keep using minicom or the UART as the console.
+
 ## Headless
 
 ```bash

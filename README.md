@@ -55,6 +55,8 @@ source .venv/bin/activate
 ./otto-sim
 ```
 
+In an interactive session, press `Ctrl+C` to quit.
+
 Requirements: Python 3.11 venv, Rust, and [CustomASM](https://github.com/hlorenzi/customasm) 0.14.2 (`cargo install customasm --version 0.14.2`). Microcode generation also needs the Python `intelhex` package.
 
 Build apps only, or rebuild them for the kernel currently on Otto hardware:

@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SUITE = ROOT / "src" / "pascal" / "examples" / "tinypascal_suite.pas"
+DEFAULT_SUITE = ROOT / "src" / "examples" / "pascal" / "tinypascal_suite.pas"
 IDE_BIN = ROOT / "dist" / "BIN" / "TINYPASCAL.BIN"
 
 
@@ -109,7 +109,7 @@ def main() -> int:
         "--suite",
         type=Path,
         default=DEFAULT_SUITE,
-        help="File .pas della suite (default: src/pascal/examples/tinypascal_suite.pas)",
+        help="File .pas della suite (default: src/examples/pascal/tinypascal_suite.pas)",
     )
     ap.add_argument("--max-cycles", type=int, default=20_000_000)
     ap.add_argument(

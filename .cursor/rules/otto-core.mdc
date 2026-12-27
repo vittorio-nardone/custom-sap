@@ -23,7 +23,7 @@ source .venv/bin/activate
 `.cursor/rules/otto-assembly.mdc`.
 ```bash
 customasm src/examples/asm/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin
-python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
+python src/pascal/pascal_compiler.py src/examples/pascal/hello.pas -o roms/apps/current/pascal/hello.bin
 ```
 
 Build implementation: `scripts/` (see `scripts/README.md`). Kernel ABI: `roms/abi/README.md`.

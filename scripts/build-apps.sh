@@ -33,7 +33,7 @@ Usage: ./scripts/build-apps.sh [options] [app.asm ...]
 
 Options:
   --abi VERSION   Compile against roms/abi/v<VERSION>/symbols.asm
-  --pascal        Also compile src/pascal/examples/*.pas
+  --pascal        Also compile src/examples/pascal/*.pas
   --list-abi      List saved kernel ABI versions
   -h, --help      Show this help
 
@@ -221,7 +221,7 @@ if [ "$BUILD_PASCAL" = "1" ]; then
     if [ -n "$KERNEL_ABI" ]; then
         SYMBOLS_ARG="--symbols $(otto_abi_symbols_asm "$KERNEL_ABI")"
     fi
-    for pas in "${REPO_ROOT}"/src/pascal/examples/*.pas; do
+    for pas in "${REPO_ROOT}"/src/examples/pascal/*.pas; do
         [ -e "$pas" ] || continue
         base="$(basename "$pas" .pas)"
         # shellcheck disable=SC2086

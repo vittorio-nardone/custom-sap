@@ -192,7 +192,11 @@ fn open_console(args: &Args) -> Result<Console, String> {
     } else {
         RawMode::idle()
     };
-    Ok(Console::Terminal { stdin, raw })
+    Ok(Console::Terminal {
+        stdin,
+        raw,
+        escape: Default::default(),
+    })
 }
 
 fn queue_bytes(machine: &mut Machine, bytes: &[u8], keyboard: bool) {
@@ -353,6 +357,9 @@ fn main() {
 
     if !args.headless {
         eprintln!("-> Otto microcode simulator");
+        if console.interactive_hotkeys() {
+            eprintln!("-> Ctrl+C to quit");
+        }
         print_regs(&machine);
     }
 
@@ -366,7 +373,12 @@ fn main() {
     let mut dmp_pending = false;
     let reason = loop {
         match console.read_available() {
-            Ok(bytes) => queue_bytes(&mut machine, &bytes, console.keyboard()),
+            Ok(bytes) => {
+                queue_bytes(&mut machine, &bytes, console.keyboard());
+                if console.quit_requested() {
+                    break "quit";
+                }
+            }
             Err(e) => {
                 eprintln!("otto-sim: console read: {e}");
                 exit_code = 2;
@@ -477,6 +489,7 @@ fn main() {
         }
     }
     let _ = io::stdout().flush();
+    drop(console);
 
     if !args.quiet {
         eprintln!("-> stop: {reason}");

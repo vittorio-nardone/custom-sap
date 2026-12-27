@@ -40,6 +40,8 @@ Full suite: `./tests/run.sh`. See `tests/README.md`.
 ./otto-sim --serial-device /dev/cu.usbserial-XXX  # real port (VGA32 / FTDI)
 ```
 
+Interactive stdin/stdout sessions quit with `Ctrl+C`.
+
 ## Simulator-only
 
 - `DMP` (0xF7) dumps registers to the simulator terminal — no effect on real hardware

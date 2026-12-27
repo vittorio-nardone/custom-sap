@@ -38,7 +38,7 @@ source .venv/bin/activate
 python3.11 scripts/python/update_app_catalog.py
 ```
 
-All Python build scripts assume the current working directory is the repo root (paths like `roms/system/`, `src/kernel/`, `src/examples/asm/` are relative to that).
+All Python build scripts assume the current working directory is the repo root (paths like `roms/system/`, `src/kernel/`, `src/examples/asm/`, `src/examples/pascal/` are relative to that).
 
 ## Kernel ABI
 

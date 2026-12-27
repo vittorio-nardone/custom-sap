@@ -1,6 +1,6 @@
 ---
 description: Tiny Pascal — P-Machine, compiler, on-board IDE
-globs: src/pascal/**
+globs: src/pascal/**,src/examples/pascal/**
 alwaysApply: false
 ---
 
@@ -12,7 +12,7 @@ P-Machine in ROM (unified build). Python cross-compiler: `src/pascal/pascal_comp
 
 ```bash
 source .venv/bin/activate
-python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
+python src/pascal/pascal_compiler.py src/examples/pascal/hello.pas -o roms/apps/current/pascal/hello.bin
 ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
 ```
 

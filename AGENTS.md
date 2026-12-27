@@ -9,7 +9,7 @@ The CPU is built from 7400-series TTL ICs, not a commercial microprocessor.
 - **Simulator**: `./otto-sim` from the repository root (builds `src/sim/target/release/otto-sim` if needed)
 - **Assembler**: [CustomASM](https://github.com/hlorenzi/customasm) 0.14.2 (`cargo install customasm --version 0.14.2`).
 - **Build all (release)**: `source .venv/bin/activate && ./generate-all.sh`
-  - Regenerates microcode ROMs, lookup tables, unified ROM binary (kernel + P-Machine), symbols, example apps in `src/examples/asm/` and OS programs onto `dist/`, and all Pascal examples in `src/pascal/examples/`
+  - Regenerates microcode ROMs, lookup tables, unified ROM binary (kernel + P-Machine), symbols, example apps in `src/examples/asm/` and OS programs onto `dist/`, and all Pascal examples in `src/examples/pascal/`
   - **Always run this after modifying kernel or P-Machine files** to ensure symbols.asm stays in sync with kernel addresses
   - Release mode: no boot tests, includes TinyPascal P-Machine in ROM; on-board editor/compiler built as `src/os/bin/tinypascal_ide.asm` (load at 0x020000 via XMODEM)
 - **Build all (self-test)**: `source .venv/bin/activate && ./generate-all.sh --self-test`
@@ -20,7 +20,7 @@ The CPU is built from 7400-series TTL ICs, not a commercial microprocessor.
   - Build for saved kernel: `./scripts/build-apps.sh --abi v1.2.101` (add `--pascal` for Pascal examples)
   - List saved ABIs: `./scripts/save-kernel-abi.sh --list`
 - **Compile single app**: `customasm src/examples/asm/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin`
-- **Compile Pascal program**: `python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin`
+- **Compile Pascal program**: `python src/pascal/pascal_compiler.py src/examples/pascal/hello.pas -o roms/apps/current/pascal/hello.bin`
 - **Simulator (interactive)**: `./otto-sim --program roms/apps/current/asm/myapp.bin`
 - **Simulator (headless/test)**: `./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 5000000 --quiet`
 - **Test suite**: `./tests/run.sh`
@@ -600,6 +600,7 @@ By default the simulator runs the kernel boot-test suite before the session. Aut
 
 ```bash
 # Basic mode: kernel boots, I/O via stdin/stdout
+# Interactive sessions quit with Ctrl+C
 ./otto-sim
 
 # Load a program binary at default address (0x8400)
@@ -789,7 +790,7 @@ Standard Procedures (CSP):
 source .venv/bin/activate
 
 # 1. Compile Pascal to self-executing binary
-python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
+python src/pascal/pascal_compiler.py src/examples/pascal/hello.pas -o roms/apps/current/pascal/hello.bin
 
 # 2. Run in simulator (works with standard --autorun)
 ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
@@ -895,7 +896,7 @@ source .venv/bin/activate
 
 #### TinyPascal regression suite (`tinypascal_suite.pas`)
 
-Use `src/pascal/examples/tinypascal_suite.pas` as a minimal regression suite so the **Python cross-compiler** (`src/pascal/pascal_compiler.py`) and the **on-board compiler** (TinyPascal IDE) stay aligned after changes to `src/pascal/compiler.asm`, `src/pascal/pmachine.asm`, `src/pascal/editor.asm`, `src/pascal/consts.asm`, `roms/system/symbols.txt`, or the Python compiler.
+Use `src/examples/pascal/tinypascal_suite.pas` as a minimal regression suite so the **Python cross-compiler** (`src/pascal/pascal_compiler.py`) and the **on-board compiler** (TinyPascal IDE) stay aligned after changes to `src/pascal/compiler.asm`, `src/pascal/pmachine.asm`, `src/pascal/editor.asm`, `src/pascal/consts.asm`, `roms/system/symbols.txt`, or the Python compiler.
 
 - Keep each source line **≤ 79 characters** and under the editor line cap (~255).
 - After edits to those files or the kernel, run `source .venv/bin/activate && ./generate-all.sh` (see **Build & Tools** above).
@@ -905,7 +906,7 @@ Use `src/pascal/examples/tinypascal_suite.pas` as a minimal regression suite so 
 
 ```bash
 source .venv/bin/activate
-python src/pascal/pascal_compiler.py src/pascal/examples/tinypascal_suite.pas \
+python src/pascal/pascal_compiler.py src/examples/pascal/tinypascal_suite.pas \
   -o roms/apps/current/pascal/tinypascal_suite.bin
 ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/tinypascal_suite.bin \
   --max-cycles 4000000 --quiet
@@ -942,8 +943,9 @@ hardware/                - EasyEDA, Gerbers, simulation.dig, media
 src/
   kernel/                - Unified kernel ROM sources (BUILD_SELFTEST in build_config.asm)
   os/                    - Otto OS sources (bin/, games/, lib/)
-  pascal/                - P-Machine, on-board compiler/editor, pascal_compiler.py, examples
+  pascal/                - P-Machine, on-board compiler/editor, pascal_compiler.py
   examples/asm/          - Example assembly apps for F10 / roms/apps
+  examples/pascal/       - Example Pascal programs for F10 / roms/apps
   asm/                   - ruledef.asm, istructions.asm, istructions.csv
   sim/                   - Microcode simulator sources and unit tests
   lib/otto_link/         - Otto Link client (in progress)
