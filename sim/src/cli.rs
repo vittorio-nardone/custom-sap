@@ -1,7 +1,6 @@
 //! Command-line helpers shared by the simulator session.
 
-/// Decode the `--input` string the same way `simulate.py` does: Python
-/// `unicode_escape`, then one byte per character.
+/// Decode the `--input` string with Python `unicode_escape`, then one byte per character.
 pub fn decode_input(raw: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut chars = raw.chars();

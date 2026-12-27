@@ -13,7 +13,7 @@ P-Machine in ROM (unified build). Python cross-compiler: `pascal_compiler.py`. L
 ```bash
 source .venv/bin/activate
 python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
-python simulate.py --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 1000000 --quiet
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
 ```
 
 Binaries load at **0x8400** with native stub → `JSR PM_ENTRY`. Kernel `p` command runs raw P-code at 0x8400.
@@ -42,8 +42,8 @@ After changes to `pascal/compiler.asm`, `pmachine.asm`, `editor.asm`, or Python 
 
 ```bash
 ./generate-all.sh
-python pascal/tools/run_tinypascal_suite.py
-python pascal/tools/run_tinypascal_suite.py --cross
+python tests/pascal/run_tinypascal_suite.py
+python tests/pascal/run_tinypascal_suite.py --cross
 ```
 
 **Known limitation**: on-board compiler miscompiles some `string` variable assignments; suite uses string literals only.

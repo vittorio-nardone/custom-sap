@@ -1,44 +1,48 @@
 ---
 description: Otto CPU simulator — headless testing and CI workflow
-globs: simulate.py,scripts/python/microcode.py
+globs: otto-sim,sim/**,tests/**
 alwaysApply: false
 ---
 
-# Otto Simulator (`simulate.py`)
+# Otto Simulator (`./otto-sim`)
 
-Python 3.10+; always `source .venv/bin/activate` first. Emulates full Otto hardware from `scripts/python/microcode.py` + kernel ROM.
+Launch from the repository root. The shortcut builds `sim/target/release/otto-sim` if needed. Default startup runs the kernel boot-test suite; automated tests pass `--no-boot-tests`. `--max-cycles` counts microsteps.
 
 ## Headless / automated testing
 
 ```bash
-python simulate.py --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 1000000 --quiet
-echo $?   # 0=success, 1=timeout, 2=error
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 5000000 --quiet
+echo $?   # 0=success, 1=timeout or boot tests failed, 2=error or bad arguments
 ```
 
 | Flag | Effect |
 |------|--------|
-| `--autorun` | Headless; pre-sends `r`+CR to run program at load address |
+| `--autorun` | Headless; requires `--program`; pre-sends the kernel `r` command for the load address |
 | `--quiet` | Suppress kernel boot output; show app output only |
-| `--max-cycles N` | Safety limit (0=unlimited) |
+| `--max-cycles N` | Microstep safety limit (0=unlimited) |
+| `--no-boot-tests` | Skip the startup boot-test preflight |
 | `--address 0xADDR` | Load address (default 0x8400) |
 | `--input '...'` | Scripted keyboard input |
 | `--dump-regs FILE` | JSON register dump on exit |
+| `--ch376` | Emulate the CH376 USB stick |
 | `--serial-device PATH` | Real serial port for ACIA (e.g. FTDI → VGA32) |
 | `--serial-baud N` | Baud for `--serial-device` (default 115200) |
 
 Programs ending with **`RTS`** or **`HLT`** exit cleanly in autorun mode.
 
+Full suite: `./tests/run.sh`. See `tests/README.md`.
+
 ## Interactive / dev
 
 ```bash
-python simulate.py --program roms/apps/current/asm/myapp.bin   # hot-reloads on recompile
-python simulate.py --simulate-serial                    # virtual serial port (minicom)
-python simulate.py --serial-device /dev/cu.usbserial-XXX  # real port (VGA32 / FTDI)
+./otto-sim --program roms/apps/current/asm/myapp.bin   # hot-reloads on recompile
+./otto-sim --simulate-serial                    # PTY for minicom
+./otto-sim --serial-device /dev/cu.usbserial-XXX  # real port (VGA32 / FTDI)
 ```
 
 ## Simulator-only
 
-- `DMP` (0xF7) dumps registers to console — no effect on real hardware
+- `DMP` (0xF7) dumps registers to the simulator terminal — no effect on real hardware
 - `OUT` register can serve as halt return code
 
 Memory regions and I/O details: `AGENTS.md`.

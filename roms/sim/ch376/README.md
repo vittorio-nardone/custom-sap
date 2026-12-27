@@ -1,6 +1,6 @@
 # Virtual USB stick (CH376 simulator) — Otto OS layout
 
-When `simulate.py` is run with `--ch376`, this directory is the FAT root.
+When `./otto-sim` is run with `--ch376`, this directory is the FAT root.
 
 ```
 roms/sim/ch376/          ← root (/)

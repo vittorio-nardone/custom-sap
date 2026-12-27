@@ -1,6 +1,6 @@
 # Tiny Pascal Language Reference
 
-Tiny Pascal is a minimal subset of Standard Pascal designed for the Project Otto 8-bit homebrew computer. Programs can be compiled on a host PC using the cross-compiler (`pascal_compiler.py`) or written and compiled directly on Otto hardware using the on-board editor/compiler (ROM #3). Both target Otto's P-Machine bytecode interpreter.
+Tiny Pascal is a minimal subset of Standard Pascal designed for the Project Otto 8-bit homebrew computer. Programs can be compiled on a host PC using the cross-compiler (`pascal_compiler.py`) or written and compiled directly on Otto hardware using the `tinypascal_ide` app. Both target Otto's P-Machine bytecode interpreter.
 
 ## Program Structure
 
@@ -286,7 +286,7 @@ Built-in **procedures** (not in the standard Pascal library list — they map to
 | `vt100(n)` | Execute VT100 helper number `n`. The argument must be a **compile-time constant** (decimal or hex, e.g. `$11`). Subcodes match the P-Machine dispatcher in `pascal/pmachine.asm` (e.g. `$00` erase screen, `$01` cursor home, `$03`–`$06` cursor arrows, `$0A`–`$0E` text attributes, `$0F`–`$16` foreground colors, `$17`–`$1E` background colors, `$1F` full scroll, `$21`/`$22` scroll down/up, `$23`/`$24` wrap on/off, `$25`/`$26` fonts, `$27` device reset, `$28` query cursor). |
 | `vt100_pos(row, col)` | Set cursor row/column (two integer expressions). |
 | `vt100_scroll(top, bottom)` | Set scroll region (two integer expressions). |
-| `delay(ms)` | Busy-wait approximately `ms` milliseconds (16-bit); uses kernel `WAIT_MS` (~1 MHz). Not precise; blocks the P-Machine until done. In the Python simulator each millisecond costs a large number of emulated cycles — use modest values in programs meant for `--autorun` / CI, or raise `--max-cycles`. |
+| `delay(ms)` | Busy-wait approximately `ms` milliseconds (16-bit); uses kernel `WAIT_MS` (~1 MHz). Not precise; blocks the P-Machine until done. In the simulator each millisecond costs a large number of microsteps — use modest values in programs meant for `--autorun` / CI, or raise `--max-cycles`. |
 
 A fuller subcode table is in `pascal/PLAN_STRING_VT100_DELAY.md`. On a VT100-capable serial terminal, `vt100` sequences match the kernel’s `VT100_*` routines.
 
@@ -468,19 +468,19 @@ Three comment styles are supported:
 python pascal_compiler.py program.pas -o roms/apps/current/pascal/program.bin
 
 # Run in simulator
-python simulate.py --autorun --program roms/apps/current/pascal/program.bin --max-cycles 1000000 --quiet
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/program.bin --max-cycles 5000000 --quiet
 
 # Or load interactively and use 'r' (run) or 'p' (Pascal) from kernel menu
-python simulate.py --program roms/apps/current/pascal/program.bin
+./otto-sim --program roms/apps/current/pascal/program.bin
 ```
 
 ### On-board editor/compiler
 
-Project Otto includes an on-board Pascal editor and single-pass compiler in ROM #3. This allows writing, editing, and running Pascal programs directly on the hardware (or in the simulator) without a host PC.
+The line editor and single-pass compiler ship as `apps/tinypascal_ide.asm` (`roms/apps/current/asm/tinypascal_ide.bin`). They are not in the kernel ROM. Upload the app with `u020000` and run it with `r020000`. The same binary loads in the simulator at `0x020000`.
 
 #### Entering the Editor
 
-From the kernel menu, type `e` + Enter to launch the Pascal editor.
+Load the IDE at `0x020000`, then start it from the shell or the kernel `r020000` command.
 
 #### Editor Commands
 
@@ -491,7 +491,7 @@ From the kernel menu, type `e` + Enter to launch the Pascal editor.
 | `i` | **Insert** — insert lines (or `i 3` to insert at line 3). Empty line to stop |
 | `d N` | **Delete** — delete line N (or `d 2-5` for range) |
 | `e N` | **Edit** — edit line N (shows current content, type new content) |
-| `lo` | **Load** — paste a program from terminal. Empty line to stop |
+| `lo` | **Load** — paste a program from terminal. Two empty lines to stop |
 | `r` | **Run** — compile and execute the program |
 | `h` | **Help** — show available commands |
 | `q` | **Quit** — exit the editor, return to kernel |
@@ -503,30 +503,31 @@ Commands are case-insensitive. `L` and `l` both work.
 The `lo` (load) command allows pasting a complete Pascal program from the terminal:
 
 1. Type `lo` + Enter
-2. The editor prints `Paste, end w/empty:` and clears the current program
+2. The editor prints `Paste source, end with two empty lines:` and clears the current program
 3. Paste the program text from your clipboard (or type it line by line)
-4. Press Enter on an empty line to finish
+4. Press Enter twice on empty lines to finish
 5. The editor reports the number of lines loaded
 
 ```
-> lo
-Paste, end w/empty:
+P>lo
+Paste source, end with two empty lines:
 program Hello;
 begin
   writeln('Hello, Otto!')
 end.
 
-  4 ok
-> r
-Compiling..OK(24B)
+
+4 lines loaded.
+P>r
+Compiling... OK (31 bytes)
 Hello, Otto!
 ```
 
 **Notes:**
 - Each line is echoed as it is received
-- An empty line (just Enter) signals end of input
+- Two empty lines signal end of input
 - The previous program is cleared (equivalent to `n` + paste)
-- Maximum 255 lines, 80 characters per line
+- Maximum 255 lines; keep each pasted line at 79 characters or fewer
 - Source is stored in Expansion RAM (page 1, 64 KB)
 
 #### Listing a Program
@@ -538,8 +539,8 @@ Use `l` to dump the program to the terminal. This can also be used to "save" a p
 The `r` command compiles the source and immediately executes the resulting P-code:
 
 ```
-> r
-Compiling..OK(189B)
+P>r
+Compiling... OK (189 bytes)
 
 1
 2
@@ -551,8 +552,8 @@ Compiling..OK(189B)
 If there are errors, the compiler reports the line number and error type:
 
 ```
-> r
-Compiling..Err L 4: syntax
+P>r
+Compiling... Err L 4: syntax
 ```
 
 #### On-board Compiler Limitations

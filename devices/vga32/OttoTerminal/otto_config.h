@@ -69,7 +69,7 @@
 #ifndef OTTO_LINK_USB_LAB
 #define OTTO_LINK_USB_LAB 1
 #endif
-// When 1, USB RX is treated as Otto ACIA TX (for simulate.py --serial-device on
+// When 1, USB RX is treated as Otto ACIA TX (for otto-sim --serial-device on
 // the same CDC port). PS/2 remains the console keyboard. When 0, USB RX types
 // into Otto (minicom) as before.
 #ifndef OTTO_USB_AS_ACIA

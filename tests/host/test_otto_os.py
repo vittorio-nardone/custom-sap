@@ -4,21 +4,19 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PY = sys.executable
-SIM = ROOT / "simulate.py"
+SIM = ROOT / "otto-sim"
 STICK = ROOT / "roms/sim/ch376"
 ASM = ROOT / "roms/apps/current/asm"
 
 
-def run_shell(script: str, max_cycles: int = 40_000_000) -> str:
+def run_shell(script: str, max_cycles: int = 20_000_000) -> str:
     proc = subprocess.run(
         [
-            PY,
             str(SIM),
+            "--no-boot-tests",
             "--ch376",
             "--headless",
             "--input",
@@ -34,11 +32,11 @@ def run_shell(script: str, max_cycles: int = 40_000_000) -> str:
     return out
 
 
-def run_autorun(program: Path, max_cycles: int = 12_000_000) -> tuple[int, str]:
+def run_autorun(program: Path, max_cycles: int = 10_000_000) -> tuple[int, str]:
     proc = subprocess.run(
         [
-            PY,
             str(SIM),
+            "--no-boot-tests",
             "--ch376",
             "--autorun",
             "--program",
@@ -102,7 +100,7 @@ def test_mkdir_rmdir_del_fcopy_ren_find() -> None:
 
 
 def test_edit_via_path() -> None:
-    out = run_shell("mount\rcd DOCS\redit\rq\r", max_cycles=25_000_000)
+    out = run_shell("mount\rcd DOCS\redit\rq\r", max_cycles=20_000_000)
     require("Mounting USB... OK" in out, "mount", out)
     require("EDIT" in out.upper(), "edit banner", out)
     require("?unknown" not in out, "edit via PATH", out)

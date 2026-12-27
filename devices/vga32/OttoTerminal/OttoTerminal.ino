@@ -152,12 +152,12 @@ static void ottoUsbMirrorPump()
     }
 #endif
 #if OTTO_USB_AS_ACIA
-    // simulate.py --serial-device: host writes are Otto→Terminal.
+    // otto-sim --serial-device: host writes are Otto→Terminal.
     if (c == 0x0A)
       c = 0x0D;
     (void)ottoTermPendPush(c);
 #else
-    if (c == 0x0A)  // LF -> CR (same as simulate.py keyboard path)
+    if (c == 0x0A)  // LF -> CR (same as the otto-sim keyboard path)
       c = 0x0D;
     SerialPort.send(c);
 #endif

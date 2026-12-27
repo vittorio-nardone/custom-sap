@@ -31,7 +31,7 @@ Apps load at **`0x8400`** (TPA), except `DISASM` / TinyPascal IDE (`0x020000` vi
 
 ```bash
 source .venv/bin/activate
-./generate-all.sh
-python scripts/python/test_shell_mount_dir.py
-python scripts/python/test_otto_os.py
+./tests/run.sh
 ```
+
+The Otto OS checks themselves are `tests/host/test_shell_mount_dir.py` and `tests/host/test_otto_os.py`.

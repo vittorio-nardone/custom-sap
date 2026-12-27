@@ -92,3 +92,32 @@ fn xmodem_block_keeps_lf_and_acks() {
     // OT header is stripped: payload[20] lands at 0x8400 + 14.
     assert_eq!(m.mem[0x840E], 0x0A);
 }
+
+#[test]
+fn xmodem_padded_ot_block_acks() {
+    let mut m = machine();
+    run_until(&mut m, 4_000_000, |m| m.tx.contains(&b'>'));
+    m.tx.clear();
+    m.push_key(b'u');
+    m.push_key(0x0D);
+    run_until(&mut m, 4_000_000, |m| m.tx.contains(&0x43));
+
+    let mut payload = [0x1Au8; 128];
+    payload[..6].copy_from_slice(b"OT\x01\x00\x84\x00");
+    let crc = crc16(&payload);
+    let mut frame = vec![0x01, 0x01, 0xFE];
+    frame.extend_from_slice(&payload);
+    frame.push((crc >> 8) as u8);
+    frame.push(crc as u8);
+
+    m.tx.clear();
+    for b in frame {
+        m.push_rx(b);
+    }
+    run_until(&mut m, 4_000_000, |m| {
+        m.tx.contains(&0x06) || m.tx.contains(&0x15)
+    });
+    assert!(m.tx.contains(&0x06), "expected ACK for the padded OT block");
+    assert!(!m.tx.contains(&0x15), "kernel NAKed the padded OT block");
+    assert_eq!(m.mem[0x8400], 0x1A);
+}

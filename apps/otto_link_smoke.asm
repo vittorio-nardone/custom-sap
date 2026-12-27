@@ -6,7 +6,7 @@
 ; 2) Optional live enter/ping/exit if VGA32 OttoTerminal is on ACIA #1
 ;
 ;   ./scripts/build-apps.sh apps/otto_link_smoke.asm
-;   python simulate.py --autorun --program roms/apps/current/asm/otto_link_smoke.bin \
+;   ./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/otto_link_smoke.bin \
 ;     --max-cycles 5000000 --quiet
 ; =====================================================
 

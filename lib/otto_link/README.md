@@ -48,7 +48,7 @@ Workspace occupies roughly `0xEC00`–`0xEE22` (payload + TX buffer). Change `OL
 ```bash
 source .venv/bin/activate
 ./scripts/build-apps.sh apps/otto_link_smoke.asm
-python simulate.py --autorun --program roms/apps/current/asm/otto_link_smoke.bin \
+./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/otto_link_smoke.bin \
   --max-cycles 5000000 --quiet
 ```
 
