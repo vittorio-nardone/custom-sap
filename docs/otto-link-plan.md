@@ -1,15 +1,13 @@
 # Piano: Otto Link + terminale VGA32 unificato
 
 Piano di implementazione per un firmware VGA32 unico (testo + grafica magra + Wi‑Fi)
-e un protocollo seriale **Otto Link** multiplexato con VT100.  
-Niente codice di prodotto finché le ipotesi sotto non sono validate su hardware.
+e un protocollo seriale **Otto Link** multiplexato con VT100.
 
-**Stato:** Fase 0 chiusa (**Path U**); Fase 1 spec OK; Fase 2 avviata in OttoTerminal  
-(session Link + FB off-screen; canvas VGA on-screen ancora TODO).  
-Risultati lab: `docs/otto-link-spike-results.md`. Spec: `docs/otto-link-protocol.md`.  
-**Branch:** `cursor/otto-link-implementation-plan-6f99`  
-**Contesto correlato:** `devices/vga32/` (OttoTerminal + FabGL text-only oggi),
-CHIP-8 VT100 su branch/PR separata, discussione modalità grafica / banda 115200.
+**Stato:** in corso. Path U scelto. Firmware in `src/devices/vga32/OttoTerminal/`.
+Client Otto in `src/lib/otto_link/`. CHIP-8 v4 (`src/examples/asm/chip8-v4.asm`)
+usa righe `DISP.FB`. Fase 0 chiusa; spec v0 in `docs/otto-link-protocol.md`;
+risultati lab in `docs/otto-link-spike-results.md`.  
+**Contesto correlato:** `src/devices/vga32/`, discussione modalità grafica / banda 115200.
 
 ### Decisioni di design (congelate per gli spike)
 
@@ -24,7 +22,7 @@ CHIP-8 VT100 su branch/PR separata, discussione modalità grafica / banda 115200
 | Frame | `A5 5A \| VER/FLAGS \| CH \| CMD \| SEQ \| LEN \| PAYLOAD \| XOR` |
 | Canali | LINK `0x00`, DISP `0x01`, INPUT `0x02`, NET `0x03` |
 | NET | Disponibile in testo e grafica **se** H5; altrimenti solo text surface |
-| CHIP-8 | Primo client naturale (64×32 / `XOR_SPRITE`); oggi è VT100 su altro branch |
+| CHIP-8 | Client v4: backend Link se HELLO arriva, altrimenti VT100; redraw con righe `DISP.FB` |
 
 ---
 
@@ -65,7 +63,7 @@ Se gli spike falliscono, resta il piano B (profili di boot / restare su text-onl
 
 Obiettivo: **numeri su board**, non API definitive.
 
-Implementazione spike (pronta da flashare): `devices/vga32/spikes/`  
+Implementazione spike (pronta da flashare): `src/devices/vga32/spikes/`  
 (README + `build-spike.sh`). Template risultati: `docs/otto-link-spike-results.md`.  
 Host framing / test senza board: `scripts/python/otto_link_framing.py`,
 `otto_link_spike_host.py`, `test_otto_link_framing.py`.
@@ -168,12 +166,12 @@ Estendere OttoTerminal:
 
 ## Fase 3 — Lato Otto
 
-**Approccio A (scelto):** libreria **sorgente condivisa** `lib/otto_link/` inclusa dalle app  
+**Approccio A (scelto):** libreria **sorgente condivisa** `src/lib/otto_link/` inclusa dalle app  
 (non in kernel ROM — evita churn ABI EEPROM). Una sola implementazione del framing.
 
 1. [x] Lib asm `otto_link` (consts + send/poll/enter/exit/ping/DISP helpers + selftest).
-2. [x] Smoke `apps/otto_link_smoke.asm` (offline XOR; live se peer VGA32).
-3. [x] **CHIP-8**: backend DISP se `otto_link_enter` ok; altrimenti VT100.
+2. [x] Smoke `src/examples/asm/otto_link_smoke.asm` (offline XOR; live se peer VGA32).
+3. [x] **CHIP-8 v4**: backend DISP se `otto_link_enter` ok; altrimenti VT100; frame inviati come righe `DISP.FB`.
 4. [x] Live host: bang/ping/disp-mode/clear/xor/exit su OttoTerminal; sim+CDC autorun fix.
 
 ---
@@ -192,7 +190,7 @@ Solo con H5 (o NET-only in text):
 
 - Compatibilità minicom: default resta VT100.
 - Versioning firmware + `CAPS`/protocol version.
-- Aggiornare `devices/vga32/README.md`, `AGENTS.md` (cenni), catalog se serve.
+- Aggiornare `src/devices/vga32/README.md`, `AGENTS.md` (cenni), catalog se serve.
 - Test regressione shell + XMODEM + un gioco grafico.
 
 ---
@@ -211,7 +209,7 @@ Solo con H5 (o NET-only in text):
   - [x] Canvas scanout on-screen (VGA4 / surface switch via `otto_link_gfx`)  
   - [x] F1/F10/F11 skipped while Link/gfx active (keys → INPUT)  
 - [ ] **Fase 3** — libreria Otto + CHIP-8 backend  
-  - [x] `lib/otto_link/` shared sources (approach A) + `otto_link_smoke`  
+  - [x] `src/lib/otto_link/` shared sources (approach A) + `otto_link_smoke`  
   - [x] CHIP-8 DISP backend (auto Link if HELLO; else VT100)  
 - [ ] **Fase 4** — NET (H5 GO — in scope Path U; STATUS/HTTP already in session)  
 - [ ] **Fase 5** — docs e regressione  

@@ -1,6 +1,10 @@
 # Otto Link — Fase 0 spike results
 
-Lab run on TTGO VGA32 after sketches under `devices/vga32/spikes/`.
+**Status:** Fase 0 closed on Path U. Otto Link itself remains in progress:
+firmware in `src/devices/vga32/OttoTerminal/`, client in `src/lib/otto_link/`,
+CHIP-8 v4 redraw via `DISP.FB` rows. This file records the lab measurements only.
+
+Lab run on TTGO VGA32 after sketches under `src/devices/vga32/spikes/`.
 
 **Board:** TTGO VGA32 (ESP32-PICO-D4, PSRAM; USB `/dev/cu.usbserial-5B212326931`)  
 **Date:** 2026-11-30 (Europe/Rome)  
