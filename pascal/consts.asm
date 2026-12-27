@@ -3,7 +3,7 @@
 ; ============================================================
 ; P-MACHINE CONSTANTS AND RAM ALLOCATION
 ;
-; RAM layout (0xB000-0xB1FF) — same area previously used by Forth
+; RAM layout (0xB000-0xB1FF)
 ; ============================================================
 
 ; P-code base address (where P-code binaries are loaded)

@@ -74,7 +74,6 @@ This repository houses the complete design files and software components for the
   * **LANGUAGE.md** - Tiny Pascal language reference
   * **examples/** - Pascal example programs
 * **pascal_compiler.py** - Tiny Pascal cross-compiler (Python, produces P-code binaries)
-* **forth/** - FORTH language interpreter (deprecated, files retained but excluded from build)
 * **devices/vga32/** - optional VGA32 console firmware (`OttoTerminal`) and build script
 * **roms/** - Binary files
   * **system/** - Microcode EEPROMs, unified kernel ROM (kernel + P-Machine)
@@ -268,8 +267,6 @@ Compiling... OK (92 bytes)
 | `float_two.pas` | Two real variables |
 | `simple_func.pas` | Simple function call |
 | `debug_func.pas` | Function call debugging |
-
-> **Note**: The FORTH interpreter (`forth/`) has been deprecated and is no longer included in the build process or kernel menu. Its source files are retained in the repository for reference.
 
 ## Control words ROM generation
 

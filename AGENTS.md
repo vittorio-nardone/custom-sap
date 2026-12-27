@@ -965,7 +965,6 @@ kernel/
   tests.asm              - CPU instruction tests (debug build only)
   float.asm              - Floating point (WIP)
 apps/                    - Example applications (incl. edit.asm line editor)
-forth/                   - FORTH language interpreter (legacy, not built)
 pascal/
   pmachine.asm           - P-Machine interpreter (part of unified build)
   editor.asm             - On-board line editor
