@@ -1,0 +1,17 @@
+[package]
+name = "otto-sim"
+version = "0.1.0"
+edition = "2021"
+description = "Headless Otto microcode simulator"
+publish = false
+
+[dependencies]
+libc = "0.2"
+
+[[bin]]
+name = "otto-sim"
+path = "src/main.rs"
+
+[lib]
+name = "otto_sim"
+path = "src/lib.rs"
