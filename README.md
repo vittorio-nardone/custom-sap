@@ -38,7 +38,7 @@ The microcode needed to execute assembly instructions is stored on EEPROM. Each 
 |------|------|
 | [`hardware/`](hardware/README.md) | EasyEDA projects, Gerbers, Digital simulation, photos |
 | [`src/`](src/README.md) | Software sources: kernel, OS, Pascal, examples, simulator, devices |
-| [`dist/`](dist/README.md) | Current Otto OS USB stick image (`--ch376` mounts this directory) |
+| `dist/` | Current Otto OS USB stick image (`--ch376` mounts this directory); layout in [`docs/otto-os.md`](docs/otto-os.md) |
 | [`roms/`](roms/README.md) | Generated binaries: release ROM, self-test ROM, example apps, ABI snapshots |
 | [`scripts/`](scripts/README.md) | Build toolchain |
 | [`tests/`](tests/README.md) | Regression suite |
@@ -88,7 +88,6 @@ Hardware self-test ROM (CPU, math, and float tests; no P-Machine):
 * [src/asm/README.md](src/asm/README.md) — instruction set definitions
 * [src/devices/vga32/README.md](src/devices/vga32/README.md) — VGA32 console firmware
 * [src/lib/otto_link/README.md](src/lib/otto_link/README.md) — Otto Link client (in progress)
-* [dist/README.md](dist/README.md) — USB stick layout
 * [roms/README.md](roms/README.md) — binary outputs
 * [roms/abi/README.md](roms/abi/README.md) — kernel ABI snapshots
 * [scripts/README.md](scripts/README.md) — build scripts

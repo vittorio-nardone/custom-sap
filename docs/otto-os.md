@@ -20,12 +20,12 @@ by loading a tool over the subject.
 
 ```
 /BIN      EDIT MORE FCOPY REN FIND DEL MKDIR RMDIR DISASM TINYPASCAL
-/DOCS     README.TXT GUIDE.TXT
+/DOCS     GUIDE.TXT
 /GAMES    HELLO HANGMAN TETRIS
 /TMP      scratch
 ```
 
-Current stick image: `dist/`. Simulator `--ch376` mounts that directory.
+Current stick image: `dist/`. Simulator `--ch376` mounts that directory. Repository documentation stays outside `dist/`; that folder is the FAT image copied to the stick. `/DOCS` holds `GUIDE.TXT`, the on-stick usage guide for the kernel and Otto OS.
 
 Apps load at **`0x8400`** (TPA), except `DISASM` / TinyPascal IDE (`0x020000` via OT).
 
