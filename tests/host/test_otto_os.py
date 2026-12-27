@@ -59,11 +59,11 @@ def require(cond: bool, msg: str, out: str) -> None:
 
 
 def test_path_and_more() -> None:
-    out = run_shell("mount\rpath\rcd DOCS\rmore GUIDE.TXT\r")
+    out = run_shell("mount\rpath\rcd DOCS\rmore GUIDE.TXT\rq\r")
     require("Mounting USB... OK" in out, "mount OK", out)
     require("PATH=/BIN" in out, "default PATH", out)
-    require("Otto docs" in out, "more printed GUIDE.TXT via PATH", out)
-    require("Apps:" in out or "Shell:" in out, "more content", out)
+    require("Otto OS usage guide" in out, "more printed GUIDE.TXT via PATH", out)
+    require("mount" in out.lower(), "guide covers mount", out)
     # more is an external app — must resolve via PATH, not print ?unknown
     require("?unknown" not in out, "more resolved via PATH", out)
     require("Invalid memory" not in out, "no simulator fault", out)
@@ -118,11 +118,16 @@ def test_storage_api() -> None:
 
 def test_storage_smoke() -> None:
     prog = ASM / "storage_smoke.bin"
+    smoke = STICK / "OTSMOKE.BIN"
     require(prog.is_file(), f"missing {prog}", "")
-    code, out = run_autorun(prog, max_cycles=10_000_000)
-    require(code == 0, f"exit {code}", out)
-    require("PASS" in out.upper() or "pass" in out.lower() or "OK" in out,
-            "smoke pass", out)
+    try:
+        code, out = run_autorun(prog, max_cycles=10_000_000)
+        require(code == 0, f"exit {code}", out)
+        require("PASS" in out.upper() or "pass" in out.lower() or "OK" in out,
+                "smoke pass", out)
+    finally:
+        if smoke.exists():
+            smoke.unlink()
     print("test_storage_smoke: OK")
 
 

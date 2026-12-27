@@ -1,3 +1,105 @@
-Otto docs: cd DOCS then more GUIDE.TXT
-Shell: mount dir cd path load save exec
-Apps: more edit fcopy ren find del mkdir rmdir disasm tinypascal
+Otto OS usage guide
+==================
+
+Insert the USB stick, then type:  mount
+The prompt becomes /path> when the stick is mounted.
+Type help for the kernel command list. ver shows the kernel version.
+
+USB
+  mount / umount     mount or release the stick
+  dir                list the current directory
+  cd                 show the current directory
+  cd NAME            enter a directory
+  cd ..              parent directory
+  cd /               stick root
+  path               show PATH (default /BIN)
+  path /BIN;/GAMES   search those directories for programs
+  Tab                complete a name in the current directory
+
+Programs
+  NAME or exec NAME  load NAME.BIN from the current
+                     directory, then each PATH directory
+  load FILE [addr]   load a file into memory
+  save FILE LEN [addr]
+                     save memory to the stick (LEN is 4 hex digits)
+
+Without an address, load uses the OT header when present,
+otherwise address 8400. save writes an OT header and uses
+the working address when addr is omitted.
+
+Kernel
+  help, ?            command list
+  ver                kernel version
+  cls                clear the screen
+  addr [hex]         show or set the working address
+  dump [addr]        hex and ASCII memory dump
+  peek addr          read one byte
+  poke addr val      write one byte
+  fill addr len val  fill a memory range
+  copy src dst len   copy a memory range
+  call [addr]        run code at an address
+  upload [addr]      receive a file with XMODEM
+
+Addresses are hex: 8400 or 020000.
+
+/BIN tools
+PATH is /BIN after boot, so these names work from any
+directory once the stick is mounted:
+
+  more FILE          show a text file
+                     Space or Enter: next page, Q: quit
+  edit [FILE]        line editor (h shows editor commands)
+  fcopy SRC DST      copy a file (up to 8 KB)
+  ren OLD NEW        rename a file
+  find WORD FILE     search a text file
+  del FILE           delete a file
+  mkdir NAME         create a directory
+  rmdir NAME         remove an empty directory
+  disasm             disassembler (loads at 020000)
+  tinypascal         TinyPascal editor and compiler
+                     (loads at 020000)
+
+Editor (edit)
+  n                  new buffer
+  l [N[-M]]          list lines
+  i [N]              insert lines (empty line ends insert)
+  d N                delete a line
+  e N                edit a line
+  o [FILE]           open a USB file
+  w [FILE]           save a USB file
+  q                  quit
+
+TinyPascal
+  n                  new source
+  l [n-m]            list lines
+  i [n]              insert at a line
+  d n[-m]            delete line(s)
+  e n                edit a line
+  lo                 paste source, end with two empty lines
+  r                  compile and run
+  h                  help
+  q                  quit to the kernel
+
+Games
+The games live in /GAMES:
+
+  cd /GAMES
+  hello
+  hangman
+  tetris
+
+Tetris: A/D or arrows move, W/Up/Space rotate, S/Down
+soft drop, Enter hard drop, P pause, Q or Esc quit.
+
+You can also add /GAMES to PATH:
+  path /BIN;/GAMES
+
+Stick layout
+  /BIN     OS programs
+  /DOCS    this guide
+  /GAMES   HELLO, HANGMAN, TETRIS
+  /TMP     scratch directory
+
+Names use FAT 8.3 form. Case is ignored.
+Ordinary programs load at 8400. DISASM and TINYPASCAL
+load at 020000 from their OT header.
