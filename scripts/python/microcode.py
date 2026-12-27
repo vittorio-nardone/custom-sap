@@ -155,24 +155,20 @@ DEFAULT_T0 = [ CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'], CC_PC_INCREMENT ]
 INSTRUCTIONS_SET = dict(sorted({
     "HLT": {    "c": 0xFF,  
                 "d": "Freeze CPU",  
-                "sim": "self.HLT = True", 
                 "m": [ ['notHLT'] ] },
 
     "SCS": {    "c": 0x01,  
                 "d": "Set clock speed to Slow", 
-                "sim": "self.PC += 1",   
                 "m": [ CC_notLOWSPEED ] },
 
     "SCF": {    "c": 0x02,  
                 "d": "Set clock speed to Fast",  
-                "sim": "self.PC += 1",
                 "m": [ CC_HIGHSPEED ] },
 
     "LDAi": {   "c": 0xA9,  
                 "d": "Load Accumulator with Memory (immediate)", 
                 "f": ['Z','N'],
                 "v": "u8",
-                "sim": "self.A = self.load_from_memory(immediate=True)",
                 "m": [  
                         ['ERAM', 'LZN', 'EPCADDR', 'MEMADDRVALID'] + CC_LACC + CC_ALU_DETECT_ZERO, 
                         ['CPC']  
@@ -182,7 +178,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Accumulator with Memory (zero page)", 
                 "f": ['Z','N'],
                 "v": "u16",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -194,7 +189,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Accumulator with Memory (absolute)", 
                 "f": ['Z','N'],
                 "v": "u24",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -208,7 +202,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Accumulator with Memory (indirect - zero page)", 
                 "f": ['Z','N'],
                 "v": "u16",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=2, indirect=True)",
                 "m": [  
                         # load address in the MAR
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,   
@@ -251,7 +244,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=2, index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LACC,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -272,7 +264,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','N','C'], # the Carry is set according to LSB + X > 0xFF
                 "v": "u16",
                 "i": "x",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=2, indirect=True, index=self.X)",
                 "m": [  
                         # load address in the MAR
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,   
@@ -316,7 +307,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "op": "de",
                 "i": "x",
-                "sim": "self.A = self.load_from_memory(registry_operands='de', index=self.X)",
                 "m": [  
                         ['LMARPAGEZERO', 'LRALU-IN'] + CC_notEE, 
                         ['ALUS0', 'ALUS3', 'LRALU-OUT', 'LO'] + CC_notEX + CC_ALUCN, 
@@ -337,14 +327,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Accumulator from [D:E], then increment D:E",
                 "f": ['Z', 'N', 'O'],
                 "op": "(de)+",
-                "sim": "\n".join((
-                    "self.A = self.load_from_memory(registry_operands='de')",
-                    "self.O = (self.E == 0xFF)",
-                    "self.E = (self.E + 1) & 0xFF",
-                    "self.true_condition = self.O",
-                    "if self.O:",
-                    "    self.D = (self.D + 1) & 0xFF",
-                )),
                 "m": [
                         # MAR = 0:D:E  (E/D on bus → MAR; no X add)
                         ['LMARPAGEZERO', 'LMARL'] + CC_notEE,
@@ -371,7 +353,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "op": "yde",
                 "i": "x",
-                "sim": "self.A = self.load_from_memory(registry_operands='yde', index=self.X)",
                 "m": [  
                         ['LMARPAGE'] + CC_notEY,
                         ['LRALU-IN'] + CC_notEE, 
@@ -392,14 +373,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Accumulator from [Y:D:E], then increment D:E",
                 "f": ['Z', 'N', 'O'],
                 "op": "(yde)+",
-                "sim": "\n".join((
-                    "self.A = self.load_from_memory(registry_operands='yde')",
-                    "self.O = (self.E == 0xFF)",
-                    "self.E = (self.E + 1) & 0xFF",
-                    "self.true_condition = self.O",
-                    "if self.O:",
-                    "    self.D = (self.D + 1) & 0xFF",
-                )),
                 "m": [
                         # MAR = Y:D:E  (no X add)
                         ['LMARPAGE'] + CC_notEY,
@@ -427,7 +400,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u24",
                 "i": "x",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=3, index=self.X)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -450,7 +422,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u16",
                 "i": "y",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=2, index=self.Y)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LACC,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -471,7 +442,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','N','C'], # the Carry is set according to LSB + Y > 0xFF
                 "v": "u16",
                 "i": "y",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=2, indirect=True, index=self.Y)",
                 "m": [  
                         # load address in the MAR
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,   
@@ -514,7 +484,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u24",
                 "i": "y",
-                "sim": "self.A = self.load_from_memory(mem_operands_size=3, index=self.Y)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -537,7 +506,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register X with Memory (immediate)", 
                 "f": ['Z','N'],
                 "v": "u8",
-                "sim": "self.X = self.load_from_memory(immediate=True)",
                 "m": [  
                         ['ERAM', 'LZN', 'EPCADDR', 'MEMADDRVALID'] + CC_LX + CC_ALU_DETECT_ZERO, 
                         ['CPC']  
@@ -547,7 +515,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register X with Memory (zero page)", 
                 "f": ['Z','N'],
                 "v": "u16",
-                "sim": "self.X = self.load_from_memory(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -559,7 +526,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register X with Memory (absolute)", 
                 "f": ['Z','N'],
                 "v": "u24",
-                "sim": "self.X = self.load_from_memory(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -574,7 +540,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u16",
                 "i": "y",
-                "sim": "self.X = self.load_from_memory(mem_operands_size=2, index=self.Y)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LX,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -594,7 +559,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register Y with Memory (immediate)", 
                 "f": ['Z','N'],
                 "v": "u8",
-                "sim": "self.Y = self.load_from_memory(immediate=True)",
                 "m": [  
                         ['ERAM', 'LZN', 'EPCADDR', 'MEMADDRVALID'] + CC_LY + CC_ALU_DETECT_ZERO, 
                         ['CPC']  
@@ -604,7 +568,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register Y with Memory (zero page)", 
                 "f": ['Z','N'],
                 "v": "u16",
-                "sim": "self.Y = self.load_from_memory(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -616,7 +579,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register Y with Memory (absolute)", 
                 "f": ['Z','N'],
                 "v": "u24",
-                "sim": "self.Y = self.load_from_memory(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -631,7 +593,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.Y = self.load_from_memory(mem_operands_size=2, index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LY,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -651,7 +612,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register D with Memory (immediate)", 
                 "f": ['Z','N'],
                 "v": "u8",
-                "sim": "self.D = self.load_from_memory(immediate=True)",
                 "m": [  
                         ['ERAM', 'LZN', 'EPCADDR', 'MEMADDRVALID'] + CC_LD + CC_ALU_DETECT_ZERO, 
                         ['CPC']  
@@ -661,7 +621,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register D with Memory (zero page)", 
                 "f": ['Z','N'],
                 "v": "u16",
-                "sim": "self.D = self.load_from_memory(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -673,7 +632,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register D with Memory (absolute)", 
                 "f": ['Z','N'],
                 "v": "u24",
-                "sim": "self.D = self.load_from_memory(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -688,7 +646,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.D = self.load_from_memory(mem_operands_size=2, index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LD,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -708,7 +665,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register E with Memory (immediate)", 
                 "f": ['Z','N'],
                 "v": "u8",
-                "sim": "self.E = self.load_from_memory(immediate=True)",
                 "m": [  
                         ['ERAM', 'LZN', 'EPCADDR', 'MEMADDRVALID'] + CC_LE + CC_ALU_DETECT_ZERO, 
                         ['CPC']  
@@ -718,7 +674,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register E with Memory (zero page)", 
                 "f": ['Z','N'],
                 "v": "u16",
-                "sim": "self.E = self.load_from_memory(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -730,7 +685,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Load Register E with Memory (absolute)", 
                 "f": ['Z','N'],
                 "v": "u24",
-                "sim": "self.E = self.load_from_memory(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -745,7 +699,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z','O','N'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.E = self.load_from_memory(mem_operands_size=2, index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LE,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -764,7 +717,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STAp": {   "c": 0x8D,  
                 "d": "Store Accumulator in Memory (zero page)", 
                 "v": "u16",
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=2)", 
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -775,7 +727,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STAa": {   "c": 0x8E,  
                 "d": "Store Accumulator in Memory (absolute)", 
                 "v": "u24",
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=3)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC'],
@@ -788,7 +739,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STAindp": {   "c": 0xB8,  
                 "d": "Store Accumulator in Memory (indirect - zero page)", 
                 "v": "u16",
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=2, indirect=True)", 
                 "t0": [ 
                         CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'] 
                       ],                 
@@ -841,7 +791,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=2, index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -862,7 +811,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['C'], # the Carry is set according to LSB + X > 0xFF
                 "v": "u16",
                 "i": "x",
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=2, indirect=True, index=self.X)", 
                 "t0": [ 
                         CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'] 
                       ],                 
@@ -917,7 +865,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "i": "x",
                 "op": "de",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.A, registry_operands='de', index=self.X)",
                 "m": [  
                         ['LMARPAGEZERO', 'LRALU-IN'] + CC_notEE, 
                         ['ALUS0', 'ALUS3', 'LRALU-OUT', 'LO'] + CC_notEX + CC_ALUCN, 
@@ -937,14 +884,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Store Accumulator to [D:E], then increment D:E",
                 "f": ['O'],
                 "op": "(de)+",
-                "sim": "\n".join((
-                    "self.store_in_memory(self.A, registry_operands='de')",
-                    "self.O = (self.E == 0xFF)",
-                    "self.E = (self.E + 1) & 0xFF",
-                    "self.true_condition = self.O",
-                    "if self.O:",
-                    "    self.D = (self.D + 1) & 0xFF",
-                )),
                 "m": [
                         ['LMARPAGEZERO', 'LMARL'] + CC_notEE,
                         ['LMARH'] + CC_notED,
@@ -966,7 +905,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "i": "x",
                 "op": "yde",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.A, registry_operands='yde', index=self.X)",
                 "m": [  
                         ['LMARPAGE'] + CC_notEY,
                         ['LRALU-IN'] + CC_notEE, 
@@ -987,14 +925,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Store Accumulator to [Y:D:E], then increment D:E",
                 "f": ['O'],
                 "op": "(yde)+",
-                "sim": "\n".join((
-                    "self.store_in_memory(self.A, registry_operands='yde')",
-                    "self.O = (self.E == 0xFF)",
-                    "self.E = (self.E + 1) & 0xFF",
-                    "self.true_condition = self.O",
-                    "if self.O:",
-                    "    self.D = (self.D + 1) & 0xFF",
-                )),
                 "m": [
                         ['LMARPAGE'] + CC_notEY,
                         ['LMARL'] + CC_notEE,
@@ -1017,7 +947,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=3, index=self.X)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1040,7 +969,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=2, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1061,7 +989,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['C'], # the Carry is set according to LSB + Y > 0xFF
                 "v": "u16",
                 "i": "y",
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=2, indirect=True, index=self.Y)", 
                 "t0": [ 
                         CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'] 
                       ],                 
@@ -1116,7 +1043,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.A, mem_operands_size=3, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1137,7 +1063,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STXp": {   "c": 0x71,  
                 "d": "Store Register X in Memory (zero page)", 
                 "v": "u16",
-                "sim":  "self.store_in_memory(self.X, mem_operands_size=2)", 
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1148,7 +1073,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STXa": {   "c": 0x72,  
                 "d": "Store Register X in Memory (absolute)", 
                 "v": "u24",
-                "sim":  "self.store_in_memory(self.X, mem_operands_size=3)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC'],
@@ -1163,7 +1087,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.X, mem_operands_size=2, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1184,7 +1107,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.X, mem_operands_size=3, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1205,7 +1127,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STYp": {   "c": 0x75,  
                 "d": "Store Register Y in Memory (zero page)", 
                 "v": "u16",
-                "sim":  "self.store_in_memory(self.Y, mem_operands_size=2)", 
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1216,7 +1137,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STYa": {   "c": 0x76,  
                 "d": "Store Register Y in Memory (absolute)", 
                 "v": "u24",
-                "sim":  "self.store_in_memory(self.Y, mem_operands_size=3)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC'],
@@ -1231,7 +1151,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.Y, mem_operands_size=2, index=self.X)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1252,7 +1171,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.Y, mem_operands_size=3, index=self.X)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1273,7 +1191,6 @@ INSTRUCTIONS_SET = dict(sorted({
    "STDp": {   "c": 0x7A,  
                 "d": "Store Register D in Memory (zero page)", 
                 "v": "u16",
-                "sim":  "self.store_in_memory(self.D, mem_operands_size=2)", 
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1284,7 +1201,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STDa": {   "c": 0x7B,  
                 "d": "Store Register D in Memory (absolute)", 
                 "v": "u24",
-                "sim":  "self.store_in_memory(self.D, mem_operands_size=3)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC'],
@@ -1299,7 +1215,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.D, mem_operands_size=2, index=self.X)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1320,7 +1235,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.D, mem_operands_size=3, index=self.X)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1343,7 +1257,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.D, mem_operands_size=2, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1364,7 +1277,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.D, mem_operands_size=3, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1385,7 +1297,6 @@ INSTRUCTIONS_SET = dict(sorted({
    "STEp": {   "c": 0x80,  
                 "d": "Store Register E in Memory (zero page)", 
                 "v": "u16",
-                "sim":  "self.store_in_memory(self.E, mem_operands_size=2)", 
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1396,7 +1307,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "STEa": {   "c": 0x81,  
                 "d": "Store Register E in Memory (absolute)", 
                 "v": "u24",
-                "sim":  "self.store_in_memory(self.E, mem_operands_size=3)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC'],
@@ -1411,7 +1321,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.E, mem_operands_size=2, index=self.X)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1432,7 +1341,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "x",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.E, mem_operands_size=3, index=self.X)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1455,7 +1363,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.E, mem_operands_size=2, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP, 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1476,7 +1383,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u24",
                 "i": "y",
                 "f": ['O'],
-                "sim":  "self.store_in_memory(self.E, mem_operands_size=3, index=self.Y)", 
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],            
@@ -1497,7 +1403,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TAO":  {   "c": 0xAB,  
                 "d": "Transfer Accumulator to Output", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('A', 'OUT')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LOUT + CC_notEACC  
                     ] },     
@@ -1505,14 +1410,12 @@ INSTRUCTIONS_SET = dict(sorted({
     "TIA":  {   "c": 0xAC,  
                 "d": "Transfer Interrupt register to Accumulator", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('INT', 'A')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + ['EINT-OUT'] + CC_LACC 
                     ] }, 
 
     "TAI":  {   "c": 0xAE,  
                 "d": "Transfer Accumulator to Interrupt mask register", 
-                "sim": "self.transfer('A', 'INT')",
                 "m": [  
                         ['LINT-MASK'] + CC_notEACC, 
                     ] }, 
@@ -1520,7 +1423,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TXA":  {   "c": 0x8A,  
                 "d": "Transfer Register X to Accumulator", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('X', 'A')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LACC + CC_notEX 
                     ] },     
@@ -1528,7 +1430,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TAX":  {   "c": 0xAA,  
                 "d": "Transfer Accumulator to Register X", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('A', 'X')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LX + CC_notEACC 
                     ] },   
@@ -1537,7 +1438,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TYA":  {   "c": 0xBA,  
                 "d": "Transfer Register Y to Accumulator", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('Y', 'A')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LACC + CC_notEY  
                     ] },  
@@ -1545,7 +1445,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TAY":  {   "c": 0xBB,  
                 "d": "Transfer Accumulator to Register Y", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('A', 'Y')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LY + CC_notEACC  
                     ] },  
@@ -1553,7 +1452,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TYE":  {   "c": 0x8B,  
                 "d": "Transfer Register Y to Register E", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('Y', 'E')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LE + CC_notEY 
                     ] },                                     
@@ -1561,7 +1459,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TEY":  {   "c": 0x8C,  
                 "d": "Transfer Register E to Register Y", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('E', 'Y')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LY + CC_notEE 
                     ] },   
@@ -1569,7 +1466,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TXD":  {   "c": 0x9B,  
                 "d": "Transfer Register X to Register D", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('X', 'D')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LD + CC_notEX 
                     ] },                                     
@@ -1577,7 +1473,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TDX":  {   "c": 0x9C,  
                 "d": "Transfer Register D to Register X", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('D', 'X')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LX + CC_notED 
                     ] },   
@@ -1585,7 +1480,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TAD":  {   "c": 0x56,  
                 "d": "Transfer Accumulator to Register D", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('A', 'D')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LD + CC_notEACC  
                     ] },     
@@ -1593,7 +1487,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TAE":  {   "c": 0x57,  
                 "d": "Transfer Accumulator to Register E", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('A', 'E')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LE + CC_notEACC  
                     ] },     
@@ -1601,7 +1494,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TDA":  {   "c": 0x59,  
                 "d": "Transfer Register D to Accumulator", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('D', 'A')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LACC + CC_notED  
                     ] },     
@@ -1609,7 +1501,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "TEA":  {   "c": 0x5A,  
                 "d": "Transfer Register E to Accumulator", 
                 "f": ['Z', 'N'],
-                "sim": "self.transfer('E', 'A')",
                 "m": [  
                         ['LZN'] + CC_ALU_DETECT_ZERO + CC_LACC + CC_notEE
                     ] },                                                                                  
@@ -1618,7 +1509,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Add Memory to Accumulator with Carry (immediate)",   
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_immediate=True)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'ALUS0', 'ALUS3', 'LRALU-OUT', 'LC']  + CC_notEACC + CC_ALUCARRY,
@@ -1629,7 +1519,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Add Memory to Accumulator with Carry (zero page)",   
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -1643,7 +1532,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Add Memory to Accumulator with Carry (absolute)",   
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -1660,7 +1548,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_mem_operands_size=2, operator_index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -1687,7 +1574,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u24",
                 "i": "x",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_mem_operands_size=3, operator_index=self.X)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],                    
@@ -1716,7 +1602,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u16",
                 "i": "y",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_mem_operands_size=2, operator_index=self.Y)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -1743,7 +1628,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u24",
                 "i": "y",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_mem_operands_size=3, operator_index=self.Y)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],                    
@@ -1771,7 +1655,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Add Register D to Accumulator with Carry",   
                 "f": ['Z', 'N', 'C'],
                 "op": "d",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notED,
                         ['ALUS0', 'ALUS3', 'LRALU-OUT', 'LC']  + CC_notEACC + CC_ALUCARRY,
@@ -1782,7 +1665,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Add Register E to Accumulator with Carry",   
                 "f": ['Z', 'N', 'C'],
                 "op": "e",
-                "sim": "self.A = self.math_operation('adc', self.A, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEE,
                         ['ALUS0', 'ALUS3', 'LRALU-OUT', 'LC']  + CC_notEACC + CC_ALUCARRY,
@@ -1793,7 +1675,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Subtract Memory from Accumulator with Borrow (immediate)",   
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_immediate=True)",
                 "m": [  
                         ['LRALU-IN'] + CC_notEACC, 
                         ['ERAM', 'ALUS1', 'ALUS2', 'LRALU-OUT', 'LC', 'EPCADDR', 'MEMADDRVALID'] + CC_ALUCARRY,
@@ -1804,7 +1685,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Subtract Memory from Accumulator with Borrow (zero page)",  
                 "f": ['Z', 'N', 'C'], 
                 "v": "u16",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -1818,7 +1698,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Subtract Memory from Accumulator with Borrow (absolute)",  
                 "f": ['Z', 'N', 'C'], 
                 "v": "u24",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -1834,7 +1713,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Subtract Register D from Accumulator with Borrow",   
                 "f": ['Z', 'N', 'C'],
                 "op": "d",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEACC, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notED + CC_ALUCARRY,
@@ -1845,7 +1723,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Subtract Register E from Accumulator with Borrow",   
                 "f": ['Z', 'N', 'C'],
                 "op": "e",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEACC, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notEE + CC_ALUCARRY,
@@ -1857,7 +1734,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_mem_operands_size=2, operator_index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -1884,7 +1760,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
                 "i": "x",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_mem_operands_size=3, operator_index=self.X)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],                    
@@ -1913,7 +1788,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
                 "i": "y",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_mem_operands_size=2, operator_index=self.Y)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -1940,7 +1814,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
                 "i": "y",
-                "sim": "self.A = self.math_operation('sbc', self.A, operator_mem_operands_size=3, operator_index=self.Y)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],                    
@@ -1968,7 +1841,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Subtract Register E from Register X with Borrow",   
                 "f": ['Z', 'N', 'C'],
                 "op": "e",
-                "sim": "self.X = self.math_operation('sbc', self.X, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEX, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notEE + CC_ALUCARRY,
@@ -1979,7 +1851,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Increment Memory by One (zero page)",  
                 "f": ['Z', 'N'],  
                 "v": "u16",
-                "sim": "self.math_operation('inc', operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -1993,7 +1864,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['C'],  
                 "v": "u16",
                 "w": True,
-                "sim": "self.math_operation('inc', operator_mem_operands_size=4, flags=['C'])",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -2015,7 +1885,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Increment Memory by One (absolute)",  
                 "f": ['Z', 'N'],  
                 "v": "u24",
-                "sim": "self.math_operation('inc', operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2029,7 +1898,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "INX": {   "c": 0xE8,  
                 "d": "Increment Register X by One",  
                 "f": ['Z', 'N'], 
-                "sim": "self.math_operation('inc', operator_registry='X')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT'] + CC_notEX, 
                         ['ERALU-OUT', 'LZN'] + CC_LX + CC_ALU_DETECT_ZERO 
@@ -2038,7 +1906,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "INY": {   "c": 0xC8,  
                 "d": "Increment Register Y by One",  
                 "f": ['Z', 'N'],  
-                "sim": "self.math_operation('inc', operator_registry='Y')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT'] + CC_notEY, 
                         ['ERALU-OUT', 'LZN'] + CC_LY + CC_ALU_DETECT_ZERO 
@@ -2047,7 +1914,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "IND": {   "c": 0x2E,  
                 "d": "Increment Register D by One",  
                 "f": ['Z', 'N'],  
-                "sim": "self.math_operation('inc', operator_registry='D')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT'] + CC_notED, 
                         ['ERALU-OUT', 'LZN'] + CC_LD + CC_ALU_DETECT_ZERO 
@@ -2056,7 +1922,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "INE": {   "c": 0x2F,  
                 "d": "Increment Register E by One",  
                 "f": ['Z', 'N'],  
-                "sim": "self.math_operation('inc', operator_registry='E')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT'] + CC_notEE, 
                         ['ERALU-OUT', 'LZN'] + CC_LE + CC_ALU_DETECT_ZERO 
@@ -2066,7 +1931,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Decrement Memory by One (zero page)",  
                 "f": ['Z', 'N'],  
                 "v": "u16",
-                "sim": "self.math_operation('dec', operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -2080,7 +1944,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['C'],  
                 "v": "u16",
                 "w": True,
-                "sim": "self.math_operation('dec', operator_mem_operands_size=4, flags=['C'])",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -2103,7 +1966,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Decrement Memory by One (absolute)",  
                 "f": ['Z', 'N'],  
                 "v": "u24",
-                "sim": "self.math_operation('dec', operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2117,7 +1979,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "DEX": {   "c": 0xCA,  
                 "d": "Decrement Register X by One",  
                 "f": ['Z','N'], 
-                "sim": "self.math_operation('dec', operator_registry='X')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT', 'ALUS0', 'ALUS1', 'ALUS2', 'ALUS3'] + CC_notEX + CC_ALUCN, 
                         ['ERALU-OUT', 'LZN'] + CC_LX + CC_ALU_DETECT_ZERO 
@@ -2126,7 +1987,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "DEY": {   "c": 0xCB,  
                 "d": "Decrement Register Y by One",  
                 "f": ['Z', 'N'], 
-                "sim": "self.math_operation('dec', operator_registry='Y')",  
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT', 'ALUS0', 'ALUS1', 'ALUS2', 'ALUS3'] + CC_notEY + CC_ALUCN, 
                         ['ERALU-OUT', 'LZN'] + CC_LY + CC_ALU_DETECT_ZERO 
@@ -2135,7 +1995,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "DED": {   "c": 0x28,  
                 "d": "Decrement Register D by One",  
                 "f": ['Z', 'N'],  
-                "sim": "self.math_operation('dec', operator_registry='D')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT', 'ALUS0', 'ALUS1', 'ALUS2', 'ALUS3'] + CC_notED + CC_ALUCN, 
                         ['ERALU-OUT', 'LZN'] + CC_LD + CC_ALU_DETECT_ZERO 
@@ -2144,7 +2003,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "DEE": {   "c": 0x2D,  
                 "d": "Decrement Register E by One",  
                 "f": ['Z', 'N'],  
-                "sim": "self.math_operation('dec', operator_registry='E')", 
                 "m": [  
                         ['LRALU-IN', 'LRALU-OUT', 'ALUS0', 'ALUS1', 'ALUS2', 'ALUS3'] + CC_notEE + CC_ALUCN, 
                         ['ERALU-OUT', 'LZN'] + CC_LE + CC_ALU_DETECT_ZERO 
@@ -2154,7 +2012,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Exclusive-OR Memory with Accumulator (immediate)",  
                 "f": ['Z', 'N'],  
                 "v": "u8",
-                "sim": "self.A = self.math_operation('eor', self.A, operator_immediate=True)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LRALU-OUT', 'ALUS1', 'ALUS2'] + CC_notEACC + CC_ALUM, 
@@ -2165,7 +2022,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Exclusive-OR Memory with Accumulator (zero page)",  
                 "f": ['Z', 'N'],  
                 "v": "u16",
-                "sim": "self.A = self.math_operation('eor', self.A, operator_mem_operands_size=2)",
                 "m": [                        
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -2179,7 +2035,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Exclusive-OR Memory with Accumulator (absolute)",  
                 "f": ['Z', 'N'],  
                 "v": "u24",
-                "sim": "self.A = self.math_operation('eor', self.A, operator_mem_operands_size=4)",
                 "m": [                        
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2195,7 +2050,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Exclusive-OR Register D with Accumulator",  
                 "f": ['Z', 'N'],  
                 "op": "d",
-                "sim": "self.A = self.math_operation('eor', self.A, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notED, 
                         ['LRALU-OUT', 'ALUS1', 'ALUS2'] + CC_notEACC + CC_ALUM, 
@@ -2206,7 +2060,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Exclusive-OR Register E with Accumulator",  
                 "f": ['Z', 'N'],  
                 "op": "e",
-                "sim": "self.A = self.math_operation('eor', self.A, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEE, 
                         ['LRALU-OUT', 'ALUS1', 'ALUS2'] + CC_notEACC + CC_ALUM, 
@@ -2218,7 +2071,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "AND Memory with Accumulator (immediate)",  
                 "f": ['Z', 'N'],  
                 "v": "u8",
-                "sim": "self.A = self.math_operation('and', self.A, operator_immediate=True)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEACC + CC_ALUM, 
@@ -2229,7 +2081,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "AND Memory with Accumulator (zero page)",  
                 "f": ['Z', 'N'],  
                 "v": "u16",
-                "sim": "self.A = self.math_operation('and', self.A, operator_mem_operands_size=2)",
                 "m": [                        
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -2243,7 +2094,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "AND Memory with Accumulator (absolute)",  
                 "f": ['Z', 'N'],  
                 "v": "u24",
-                "sim": "self.A = self.math_operation('and', self.A, operator_mem_operands_size=4)",
                 "m": [                        
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2259,7 +2109,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "AND Register D with Accumulator",  
                 "f": ['Z', 'N'],  
                 "op": "d",
-                "sim": "self.A = self.math_operation('and', self.A, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notED, 
                         ['LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEACC + CC_ALUM, 
@@ -2270,7 +2119,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "AND Register E with Accumulator",  
                 "f": ['Z', 'N'],  
                 "op": "e",
-                "sim": "self.A = self.math_operation('and', self.A, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEE, 
                         ['LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEACC + CC_ALUM, 
@@ -2281,7 +2129,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Shift Left One Bit (accumulator)",
                 "op": "a",  
                 "f": ['Z', 'N', 'C'], 
-                "sim": "self.A = self.math_operation('asl', self.A)",
                 "m": [  
                         ['LZN', 'notCLC'] + CC_LTMP + CC_notEACC, 
                         CC_CHKN,
@@ -2298,7 +2145,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Shift Left One Bit (zero page)",
                 "v": "u16",
                 "f": ['Z', 'N', 'C'], 
-                "sim": "self.math_operation('asl', operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -2318,7 +2164,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Rotate One Bit Left (accumulator)",
                 "op": "a",  
                 "f": ['Z', 'N', 'C'], 
-                "sim": "self.A = self.math_operation('rol', self.A)",
                 "m": [  
                         ['LZN'] + CC_LTMP + CC_notEACC, 
                         CC_CHKN,
@@ -2335,7 +2180,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Rotate Register E One Bit Left",
                 "op": "e",  
                 "f": ['Z', 'N', 'C'], 
-                "sim": "self.E = self.math_operation('rol', self.E)",
                 "m": [  
                         ['LZN'] + CC_LTMP + CC_notEE, 
                         CC_CHKN,
@@ -2352,7 +2196,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Rotate Register D One Bit Left",
                 "op": "d",  
                 "f": ['Z', 'N', 'C'], 
-                "sim": "self.D = self.math_operation('rol', self.D)",
                 "m": [  
                         ['LZN'] + CC_LTMP + CC_notED, 
                         CC_CHKN,
@@ -2370,7 +2213,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Rotate One Bit Left (zero page)", 
                 "f": ['Z', 'N', 'C'], 
                 "v": "u16",
-                "sim": "self.math_operation('rol', operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -2390,7 +2232,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Rotate One Bit Left (absolute)", 
                 "f": ['Z', 'N', 'C'], 
                 "v": "u24",
-                "sim": "self.math_operation('rol', operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2413,7 +2254,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "op": "a",  
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
-                "sim": "self.A = self.math_operation('ror', self.A, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], #Load 0x01
                         ['CPC','LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEACC + CC_ALUM, 
@@ -2433,7 +2273,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "op": "e",  
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
-                "sim": "self.E = self.math_operation('ror', self.E, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], #Load 0x01
                         ['CPC', 'LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEE + CC_ALUM,  # AND
@@ -2453,7 +2292,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "op": "d",  
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
-                "sim": "self.D = self.math_operation('ror', self.D, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], #Load 0x01
                         ['CPC', 'LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notED + CC_ALUM,  # AND
@@ -2473,7 +2311,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
                 "v": "u16",
-                "sim": "self.math_operation('ror', operator_mem_operands_size=2, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -2496,7 +2333,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
                 "v": "u24",
-                "sim": "self.math_operation('ror', operator_mem_operands_size=3, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2521,7 +2357,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "op": "a",  
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
-                "sim": "self.A = self.math_operation('lsr', self.A, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], #Load 0x01
                         ['CPC','LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEACC + CC_ALUM, 
@@ -2541,7 +2376,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "f": ['Z', 'N', 'C'], 
                 "b": [0x01],
-                "sim": "self.math_operation('lsr', operator_mem_operands_size=2, extra_bytes=1)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC', 'LMARPAGEZERO'],
@@ -2564,7 +2398,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "OR Memory with Accumulator (immediate)",  
                 "f": ['Z', 'N'],  
                 "v": "u8",
-                "sim": "self.A = self.math_operation('or', self.A, operator_immediate=True)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS2'] + CC_notEACC + CC_ALUM, 
@@ -2575,7 +2408,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "OR Memory with Accumulator (zero page)",  
                 "f": ['Z', 'N'],  
                 "v": "u16",
-                "sim": "self.A = self.math_operation('or', self.A, operator_mem_operands_size=2)",
                 "m": [                        
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -2589,7 +2421,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "OR Memory with Accumulator (absolute)",  
                 "f": ['Z', 'N'],  
                 "v": "u24",
-                "sim": "self.A = self.math_operation('or', self.A, operator_mem_operands_size=3)",
                 "m": [                        
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2605,7 +2436,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "OR Register D with Accumulator",  
                 "f": ['Z', 'N'],  
                 "op": "d",
-                "sim": "self.A = self.math_operation('or', self.A, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notED, 
                         ['LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS2'] + CC_notEACC + CC_ALUM, 
@@ -2616,7 +2446,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "OR Register E with Accumulator",  
                 "f": ['Z', 'N'],  
                 "op": "e",
-                "sim": "self.A = self.math_operation('or', self.A, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEE, 
                         ['LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS2'] + CC_notEACC + CC_ALUM, 
@@ -2627,7 +2456,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Accumulator (immediate)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.math_operation('cmp', self.A, operator_immediate=True)",
                 "m": [  
                         ['LRALU-IN'] + CC_notEACC,
                         ['ERAM',  'ALUS1', 'ALUS2', 'LRALU-OUT', 'LC', 'EPCADDR', 'MEMADDRVALID'],
@@ -2638,7 +2466,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Accumulator (zero page)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -2652,7 +2479,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Accumulator (indirect - zero page)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=2, indirect=True)",
                 "m": [  
                         # store value in stack
                         ['ESP', 'WRAM'] + CC_notEACC,
@@ -2704,7 +2530,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=2, operator_index=self.X)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -2731,7 +2556,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
                 "i": "x",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=2, indirect=True, operator_index=self.X)",
                 "t0": [ 
                         CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'] 
                       ],                 
@@ -2788,7 +2612,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u16",
                 "i": "y",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=2, operator_index=self.Y)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,  
                         ['CPC', 'LMARPAGEZERO'],
@@ -2815,7 +2638,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
                 "i": "y",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=2, indirect=True, operator_index=self.Y)",
                 "t0": [ 
                         CC_LOAD_PC_POINTED_RAM_INTO_IR + ['CHKI'] 
                       ],                 
@@ -2872,7 +2694,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u24",
                 "i": "x",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=3, operator_index=self.X)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],                    
@@ -2901,7 +2722,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "f": ['Z', 'N', 'C', 'O'],
                 "v": "u24",
                 "i": "y",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=3, operator_index=self.Y)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],                    
@@ -2929,7 +2749,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Accumulator (absolute)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
-                "sim": "self.math_operation('cmp', self.A, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2945,7 +2764,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory and Register X (immediate)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.math_operation('cmp', self.X, operator_immediate=True)",
                 "m": [  
                         ['LRALU-IN'] + CC_notEX,
                         ['ERAM',  'ALUS1', 'ALUS2', 'LRALU-OUT', 'LC', 'EPCADDR', 'MEMADDRVALID'],
@@ -2956,7 +2774,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register X (zero page)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.math_operation('cmp', self.X, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -2970,7 +2787,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register X (absolute)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
-                "sim": "self.math_operation('cmp', self.X, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -2986,7 +2802,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Register Y and Register X", 
                 "f": ['Z', 'N', 'C'],
                 "op": "y",
-                "sim": "self.math_operation('cmp', self.X, operator_registry='Y')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEX, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notEY,
@@ -2997,7 +2812,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Register E and Register X", 
                 "f": ['Z', 'N', 'C'],
                 "op": "e",
-                "sim": "self.math_operation('cmp', self.X, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEX, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notEE,
@@ -3008,7 +2822,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Register D and Register X", 
                 "f": ['Z', 'N', 'C'],
                 "op": "d",
-                "sim": "self.math_operation('cmp', self.X, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEX, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notED,
@@ -3019,7 +2832,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Register D and Register Y", 
                 "f": ['Z', 'N', 'C'],
                 "op": "d",
-                "sim": "self.math_operation('cmp', self.Y, operator_registry='D')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEY, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notED,
@@ -3030,7 +2842,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Register E and Register Y", 
                 "f": ['Z', 'N', 'C'],
                 "op": "e",
-                "sim": "self.math_operation('cmp', self.Y, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notEY, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notEE,
@@ -3041,7 +2852,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Register E and Register D", 
                 "f": ['Z', 'N', 'C'],
                 "op": "e",
-                "sim": "self.math_operation('cmp', self.D, operator_registry='E')",
                 "m": [  
                         ['LRALU-IN'] + CC_notED, 
                         ['ALUS1', 'ALUS2', 'LRALU-OUT', 'LC'] + CC_notEE,
@@ -3052,7 +2862,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory and Register Y (immediate)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.math_operation('cmp', self.Y, operator_immediate=True)",
                 "m": [  
                         ['LRALU-IN'] + CC_notEY,
                         ['ERAM',  'ALUS1', 'ALUS2', 'LRALU-OUT', 'LC', 'EPCADDR', 'MEMADDRVALID'],
@@ -3063,7 +2872,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register Y (zero page)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.math_operation('cmp', self.Y, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -3077,7 +2885,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register Y (absolute)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
-                "sim": "self.math_operation('cmp', self.Y, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -3093,7 +2900,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register E (immediate)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.math_operation('cmp', self.E, operator_immediate=True)",
                 "m": [  
                         ['LRALU-IN'] + CC_notEE,
                         ['ERAM',  'ALUS1', 'ALUS2', 'LRALU-OUT', 'LC', 'EPCADDR', 'MEMADDRVALID'],
@@ -3104,7 +2910,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register E (zero page)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.math_operation('cmp', self.E, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -3118,7 +2923,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register E (absolute)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
-                "sim": "self.math_operation('cmp', self.E, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -3134,7 +2938,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register D (immediate)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u8",
-                "sim": "self.math_operation('cmp', self.D, operator_immediate=True)",
                 "m": [  
                         ['LRALU-IN'] + CC_notED,
                         ['ERAM',  'ALUS1', 'ALUS2', 'LRALU-OUT', 'LC', 'EPCADDR', 'MEMADDRVALID'],
@@ -3145,7 +2948,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register D (zero page)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u16",
-                "sim": "self.math_operation('cmp', self.D, operator_mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -3159,7 +2961,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Compare Memory with Register D (absolute)", 
                 "f": ['Z', 'N', 'C'],
                 "v": "u24",
-                "sim": "self.math_operation('cmp', self.D, operator_mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -3175,7 +2976,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Test Accumulator BITs with Memory (immediate)",  
                 "f": ['Z', 'N'],  
                 "v": "u8",
-                "sim": "self.math_operation('and', self.A, operator_immediate=True)",
                 "m": [  
                         ['ERAM', 'LRALU-IN', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LRALU-OUT', 'ALUS1', 'ALUS3', 'ALUS0'] + CC_notEACC + CC_ALUM, 
@@ -3186,7 +2986,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Test Accumulator BITs with Memory (zero page)",  
                 "f": ['Z', 'N'],  
                 "v": "u16",
-                "sim": "self.math_operation('and', self.A, operator_mem_operands_size=2)",
                 "m": [                        
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],  
@@ -3200,7 +2999,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Test Accumulator BITs with Memory (absolute)",  
                 "f": ['Z', 'N'],  
                 "v": "u24",
-                "sim": "self.math_operation('and', self.A, operator_mem_operands_size=3)",
                 "m": [                        
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -3215,7 +3013,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "JMPp": {   "c": 0x4C,  
                 "d": "Jump to New Location (zero page)", 
                 "v": "u16",
-                "sim": "self.jump(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,
                         ['CPC'], 
@@ -3226,7 +3023,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "JMPa": {   "c": 0x4D,  
                 "d": "Jump to New Location (absolute)", 
                 "v": "u24",
-                "sim": "self.jump(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,
                         ['ESP', 'WRAM'] + CC_notETMP,
@@ -3241,7 +3037,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "JMPindp": {   "c": 0x8F,  
                 "d": "Jump to New Location (indirect - zero page)", 
                 "v": "u16",
-                "sim": "self.jump(mem_operands_size=2, indirect=True)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,
                         ['CPC'], 
@@ -3262,16 +3057,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "v": "u16",
                 "i": "x",
                 "i_inside": True,
-                "sim": "\n".join((
-                    "hi = self.memory[self.PC + 1]",
-                    "lo = self.memory[self.PC + 2]",
-                    "self.O = (lo + self.X) > 0xFF",
-                    "self.true_condition = self.O",
-                    "base = (((hi << 8) | lo) + self.X) & 0xFFFF",
-                    "w_hi = self.read_byte(base)",
-                    "w_lo = self.read_byte((base + 1) & 0xFFFF)",
-                    "self.PC = ((w_hi << 8) | w_lo) & 0xFFFF",
-                )),
                 "m": [
                         # PC ← zp + X
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,
@@ -3300,7 +3085,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "JMPinda": {   "c": 0x91,  
                 "d": "Jump to New Location (indirect - absolute)", 
                 "v": "u24",
-                "sim": "self.jump(mem_operands_size=3, indirect=True)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP,
                         ['ESP', 'WRAM'] + CC_notETMP,
@@ -3325,7 +3109,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Jump to New Location Saving Return Address (zero page)", 
                 "v": "u16",
                 "b": [0x00],
-                "sim": "self.jump(mem_operands_size=2, jsr=True)",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEPCL,
                         CC_INC_STACK_POINTER,
@@ -3342,7 +3125,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "JSRa": {   "c": 0x21,  
                 "d": "Jump to New Location Saving Return Address (absolute)", 
                 "v": "u24",
-                "sim": "self.jump(mem_operands_size=3, jsr=True)",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEPCL,
                         CC_INC_STACK_POINTER,
@@ -3364,7 +3146,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "d": "Jump to New Location Saving Return Address (indirect - zero page)", 
                 "v": "u16",
                 "b": [0x00],       
-                "sim": "self.jump(mem_operands_size=2, indirect=True, jsr=True)",         
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEPCL,
                         CC_INC_STACK_POINTER,
@@ -3388,7 +3169,6 @@ INSTRUCTIONS_SET = dict(sorted({
                 "c": 0x93,  
                 "d": "Jump to New Location Saving Return Address (indirect - absolute)", 
                 "v": "u24",
-                "sim": "self.jump(mem_operands_size=3, indirect=True, jsr=True)", 
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEPCL,
                         CC_INC_STACK_POINTER,
@@ -3418,7 +3198,6 @@ INSTRUCTIONS_SET = dict(sorted({
 
     "RTS":  {   "c": 0x60,  
                 "d": "Return from Subroutine", 
-                "sim": "self.rts()",
                 "m": [  
                         CC_DEC_STACK_POINTER,
                         ['ESP', 'ERAM'] + CC_notLPCPAGE,
@@ -3433,7 +3212,6 @@ INSTRUCTIONS_SET = dict(sorted({
 
     "PHA":  {   "c": 0x48,  
                 "d": "Push Accumulator on Stack", 
-                "sim": "self.push(self.A)\nself.PC += 1",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEACC,
                         CC_INC_STACK_POINTER,
@@ -3441,7 +3219,6 @@ INSTRUCTIONS_SET = dict(sorted({
 
     "PHD":  {   "c": 0x95,  
                 "d": "Push Register D on Stack", 
-                "sim": "self.push(self.D)\nself.PC += 1",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notED,
                         CC_INC_STACK_POINTER,
@@ -3449,7 +3226,6 @@ INSTRUCTIONS_SET = dict(sorted({
 
     "PHE":  {   "c": 0x96,  
                 "d": "Push Register E on Stack", 
-                "sim": "self.push(self.E)\nself.PC += 1",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEE,
                         CC_INC_STACK_POINTER,
@@ -3457,7 +3233,6 @@ INSTRUCTIONS_SET = dict(sorted({
 
     "PHX":  {   "c": 0x97,  
                 "d": "Push Register X on Stack", 
-                "sim": "self.push(self.X)\nself.PC += 1",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEX,
                         CC_INC_STACK_POINTER,
@@ -3465,7 +3240,6 @@ INSTRUCTIONS_SET = dict(sorted({
 
     "PHY":  {   "c": 0x98,  
                 "d": "Push Register Y on Stack", 
-                "sim": "self.push(self.Y)\nself.PC += 1",
                 "m": [  
                         ['ESP', 'WRAM'] + CC_notEY,
                         CC_INC_STACK_POINTER,
@@ -3474,7 +3248,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "PLA":  {   "c": 0x68,  
                 "d": "Pull Accumulator from Stack", 
                 "f": ['Z', 'N'],
-                "sim": "self.A = self.pop()\nself.PC += 1",
                 "m": [  
                         CC_DEC_STACK_POINTER,
                         ['ESP', 'ERAM', 'LZN'] + CC_LACC + CC_ALU_DETECT_ZERO
@@ -3483,7 +3256,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "PLD":  {   "c": 0x99,  
                 "d": "Pull Register D from Stack", 
                 "f": ['Z', 'N'],
-                "sim": "self.D = self.pop()\nself.PC += 1",
                 "m": [  
                         CC_DEC_STACK_POINTER,
                         ['ESP', 'ERAM', 'LZN'] + CC_LD + CC_ALU_DETECT_ZERO
@@ -3492,7 +3264,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "PLE":  {   "c": 0x9A,  
                 "d": "Pull Register E from Stack", 
                 "f": ['Z', 'N'],
-                "sim": "self.E = self.pop()\nself.PC += 1",
                 "m": [  
                         CC_DEC_STACK_POINTER,
                         ['ESP', 'ERAM', 'LZN'] + CC_LE + CC_ALU_DETECT_ZERO
@@ -3501,7 +3272,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "PLX":  {   "c": 0x9E,  
                 "d": "Pull Register X from Stack", 
                 "f": ['Z', 'N'],
-                "sim": "self.X = self.pop()\nself.PC += 1",
                 "m": [  
                         CC_DEC_STACK_POINTER,
                         ['ESP', 'ERAM', 'LZN'] + CC_LX + CC_ALU_DETECT_ZERO
@@ -3510,7 +3280,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "PLY":  {   "c": 0x9F,  
                 "d": "Pull Register Y from Stack", 
                 "f": ['Z', 'N'],
-                "sim": "self.Y = self.pop()\nself.PC += 1",
                 "m": [  
                         CC_DEC_STACK_POINTER,
                         ['ESP', 'ERAM', 'LZN'] + CC_LY + CC_ALU_DETECT_ZERO
@@ -3519,7 +3288,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BEQp": {   "c": 0xF0,  
                 "d": "Branch on Result Zero (zero page)", 
                 "v": "u16",
-                "sim": "self.branch('beq', mem_operands_size=2)\nself.true_condition = self.Z",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKZ,
                         ['CPC'], 
@@ -3534,7 +3302,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BNEp": {   "c": 0xD0,  
                 "d": "Branch on Result not Zero (zero page)", 
                 "v": "u16",
-                "sim": "self.branch('bne', mem_operands_size=2)\nself.true_condition = self.Z",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKZ,
                         ['CPC'], 
@@ -3549,7 +3316,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BCSp": {   "c": 0xB0,  
                 "d": "Branch on Carry Set (zero page)", 
                 "v": "u16",
-                "sim": "self.branch('bcs', mem_operands_size=2)\nself.true_condition = self.C",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKC,
                         ['CPC'], 
@@ -3564,7 +3330,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BCCp": {   "c": 0x90,  
                 "d": "Branch on Carry Clear (zero page)", 
                 "v": "u16",
-                "sim": "self.branch('bcc', mem_operands_size=2)\nself.true_condition = self.C",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKC,
                         ['CPC'], 
@@ -3579,7 +3344,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BMIp": {   "c": 0x30,  
                 "d": "Branch on Result Minus (zero page)", 
                 "v": "u16",
-                "sim": "self.branch('bmi', mem_operands_size=2)\nself.true_condition = self.N",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKN,
                         ['CPC'], 
@@ -3594,7 +3358,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BPLp": {   "c": 0x10,  
                 "d": "Branch on Result Plus (zero page)", 
                 "v": "u16",
-                "sim": "self.branch('bpl', mem_operands_size=2)\nself.true_condition = self.N",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKN,
                         ['CPC'], 
@@ -3609,7 +3372,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BEQa": {   "c": 0x23,  
                 "d": "Branch on Result Zero (absolute)", 
                 "v": "u24",
-                "sim": "self.branch('beq', mem_operands_size=3)\nself.true_condition = self.Z",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKZ,
                         ['CPC'], 
@@ -3629,7 +3391,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BNEa": {   "c": 0x25,  
                 "d": "Branch on Result not Zero (absolute)", 
                 "v": "u24",
-                "sim": "self.branch('bne', mem_operands_size=3)\nself.true_condition = self.Z",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKZ,
                         ['ESP', 'WRAM'] + CC_notETMP,
@@ -3649,7 +3410,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BCSa": {   "c": 0x22,  
                 "d": "Branch on Carry Set (absolute)", 
                 "v": "u24",
-                "sim": "self.branch('bcs', mem_operands_size=3)\nself.true_condition = self.C",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKC,
                         ['CPC'], 
@@ -3669,7 +3429,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BCCa": {   "c": 0x19,  
                 "d": "Branch on Carry Clear (absolute)", 
                 "v": "u24",
-                "sim": "self.branch('bcc', mem_operands_size=3)\nself.true_condition = self.C",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKC,
                         ['ESP', 'WRAM'] + CC_notETMP,
@@ -3689,7 +3448,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BMIa": {   "c": 0x24,  
                 "d": "Branch on Result Minus (absolute)", 
                 "v": "u24",
-                "sim": "self.branch('bmi', mem_operands_size=3)\nself.true_condition = self.N",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKN,
                         ['CPC'], 
@@ -3709,7 +3467,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "BPLa": {   "c": 0x27,  
                 "d": "Branch on Result Plus (absolute)", 
                 "v": "u24",
-                "sim": "self.branch('bpl', mem_operands_size=3)\nself.true_condition = self.N",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LTMP + CC_CHKN,
                         ['ESP', 'WRAM'] + CC_notETMP,
@@ -3729,7 +3486,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "LDOi": {   "c": 0xFE,  
                 "d": "Load Output with Memory (immediate)", 
                 "v": "u8",
-                "sim": "self.OUT = self.load_from_memory(immediate=True)",
                 "m": [  
                         ['ERAM', 'EPCADDR', 'MEMADDRVALID'] + CC_LOUT, 
                         ['CPC']  
@@ -3738,7 +3494,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "LDOp": {   "c": 0xFD,  
                 "d": "Load Output with Memory (zero page)", 
                 "v": "u16",
-                "sim": "self.OUT = self.load_from_memory(mem_operands_size=2)",
                 "m": [  
                         ['ERAM', 'LMARH', 'EPCADDR', 'MEMADDRVALID'], 
                         ['CPC', 'LMARPAGEZERO'],
@@ -3749,7 +3504,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "LDOa": {   "c": 0x41,  
                 "d": "Load Output with Memory (absolute)", 
                 "v": "u24",
-                "sim": "self.OUT = self.load_from_memory(mem_operands_size=3)",
                 "m": [  
                         ['ERAM', 'LMARPAGE', 'EPCADDR', 'MEMADDRVALID'],
                         ['CPC'],
@@ -3762,7 +3516,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "CLC": {    "c": 0x18,  
                 "d": "Clear Carry Flag", 
                 "f": ['C'],
-                "sim": "self.C = False\nself.PC += 1",
                 "m": [  
                         ['notCLC'], 
                     ] },                    
@@ -3770,23 +3523,16 @@ INSTRUCTIONS_SET = dict(sorted({
     "SEC": {    "c": 0x38,  
                 "d": "Set Carry Flag", 
                 "f": ['C'],
-                "sim": "self.C = True\nself.PC += 1",
                 "m": [  
                         CC_SEC, 
                      ] },                                         
 
     "NOP": {    "c": 0xEA,  
                 "d": "No Operation",    
-                "sim": "self.PC += 1",
                 "m": [ ] },     
 
     "DMP": {    "c": 0xF7,  
                 "d": "Dump registers in the simulator logs", 
-                "sim": '\n'.join((
-                    'self.PC += 1',
-                    'print(f"-> CY:{cpu.cycles:06X}/{cpu.cycles/1000:09.2f} PC:{cpu.PC:06X} MAR:{cpu.MAR:06X} IR:{cpu.IR:02X} A:{cpu.A:02X} X:{cpu.X:02X} Y:{cpu.Y:02X} D:{cpu.D:02X} E:{cpu.E:02X} OUT:{cpu.OUT:02X} SP:{cpu.SP:04X} C:{cpu.C} Z:{cpu.Z} N:{cpu.N} O:{cpu.O}")',
-                    'self.cycles = 0'
-                )),   
                 "m": [ ] },
 
     "BRK": {    "c": 0x00,  
@@ -3826,7 +3572,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "SEI":  {   "c": 0x78,  
                 "d": "Set interrupt disable", 
                 "f": ['I'],
-                "sim": 'self.I = True\nself.PC += 1',
                 "m": [  
                         ['notDISI']     
                     ] },         
@@ -3834,7 +3579,6 @@ INSTRUCTIONS_SET = dict(sorted({
     "CLI":  {   "c": 0x58,  
                 "d": "Clear interrupt disable", 
                 "f": ['I'],
-                "sim": 'self.I = False\nself.PC += 1',
                 "m": [  
                         ['notENAI']     
                     ] },                                                                      
