@@ -296,7 +296,7 @@ I use [TommyPROM](https://github.com/TomNisbet/TommyPROM), an Arduino-based EEPR
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
-cargo install customasm
+cargo install customasm --version 0.13.13
 ```
 
 ### Python library IntelHex

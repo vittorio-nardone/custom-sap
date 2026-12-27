@@ -10,6 +10,16 @@ if [ -f .venv/bin/activate ]; then
     source .venv/bin/activate
 fi
 
+customasm_version="$(customasm --version | head -n 1)"
+case "$customasm_version" in
+    *"v0.13.13"*) ;;
+    *)
+        echo "customasm 0.13.13 is required (found: ${customasm_version})" >&2
+        echo "Install with: cargo install customasm --version 0.13.13" >&2
+        exit 1
+        ;;
+esac
+
 echo "== generate-all =="
 ./generate-all.sh
 
