@@ -4,20 +4,20 @@
 {
 	; Add Memory to Accumulator with Carry (absolute) [Z N C]
 	ADC {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x03 @ value
  	} 
 	; Add Memory to Accumulator with Carry (absolute - X index) [Z N C O]
 	ADC {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x05 @ value
  	} 
 	; Add Memory to Accumulator with Carry (absolute - Y index) [Z N C O]
 	ADC {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x87 @ value
  	} 
 	; Add Register D to Accumulator with Carry [Z N C]
@@ -30,33 +30,33 @@
  	} 
 	; Add Memory to Accumulator with Carry (immediate) [Z N C]
 	ADC {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0x69 @ value
  	} 
 	ADC #{value: u8} => asm { ADC {value} }
 	; Add Memory to Accumulator with Carry (zero page) [Z N C]
 	ADC {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x6D @ value
  	} 
 	; Add Memory to Accumulator with Carry (zero page - X index) [Z N C O]
 	ADC {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x04 @ value
  	} 
 	; Add Memory to Accumulator with Carry (zero page - Y index) [Z N C O]
 	ADC {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x86 @ value
  	} 
 	; AND Memory with Accumulator (absolute) [Z N]
 	AND {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x08 @ value
  	} 
 	; AND Register D with Accumulator [Z N]
@@ -69,15 +69,15 @@
  	} 
 	; AND Memory with Accumulator (immediate) [Z N]
 	AND {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0x29 @ value
  	} 
 	AND #{value: u8} => asm { AND {value} }
 	; AND Memory with Accumulator (zero page) [Z N]
 	AND {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x07 @ value
  	} 
 	; Shift Left One Bit (accumulator) [Z N C]
@@ -86,99 +86,99 @@
  	} 
 	; Shift Left One Bit (zero page) [Z N C]
 	ASL {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x1A @ value
  	} 
 	; Branch on Carry Clear (absolute) 
 	BCC {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x19 @ value
  	} 
 	; Branch on Carry Clear (zero page) 
 	BCC {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x90 @ value
  	} 
 	; Branch on Carry Set (absolute) 
 	BCS {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x22 @ value
  	} 
 	; Branch on Carry Set (zero page) 
 	BCS {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xB0 @ value
  	} 
 	; Branch on Result Zero (absolute) 
 	BEQ {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x23 @ value
  	} 
 	; Branch on Result Zero (zero page) 
 	BEQ {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xF0 @ value
  	} 
 	; Test Accumulator BITs with Memory (absolute) [Z N]
 	BIT {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x17 @ value
  	} 
 	; Test Accumulator BITs with Memory (immediate) [Z N]
 	BIT {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0x15 @ value
  	} 
 	BIT #{value: u8} => asm { BIT {value} }
 	; Test Accumulator BITs with Memory (zero page) [Z N]
 	BIT {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x16 @ value
  	} 
 	; Branch on Result Minus (absolute) 
 	BMI {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x24 @ value
  	} 
 	; Branch on Result Minus (zero page) 
 	BMI {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x30 @ value
  	} 
 	; Branch on Result not Zero (absolute) 
 	BNE {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x25 @ value
  	} 
 	; Branch on Result not Zero (zero page) 
 	BNE {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xD0 @ value
  	} 
 	; Branch on Result Plus (absolute) 
 	BPL {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x27 @ value
  	} 
 	; Branch on Result Plus (zero page) 
 	BPL {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x10 @ value
  	} 
 	; Jump to interrupt handler routine [I]
@@ -195,69 +195,69 @@
  	} 
 	; Compare Memory with Accumulator (absolute) [Z N C]
 	CMP {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x42 @ value
  	} 
 	; Compare Memory with Accumulator (absolute - X index) [Z N C O]
 	CMP {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0xB6 @ value
  	} 
 	; Compare Memory with Accumulator (absolute - Y index) [Z N C O]
 	CMP {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0xB7 @ value
  	} 
 	; Compare Memory with Accumulator (immediate) [Z N C]
 	CMP {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xC9 @ value
  	} 
 	CMP #{value: u8} => asm { CMP {value} }
 	; Compare Memory with Accumulator (indirect - zero page) [Z N C]
 	CMP ({value: u16}) => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xB9 @ value
  	} 
 	; Compare Memory with Accumulator (indirect - zero page - X index) [Z N C]
 	CMP ({value: u16}),x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xC0 @ value
  	} 
 	; Compare Memory with Accumulator (indirect - zero page - Y index) [Z N C]
 	CMP ({value: u16}),y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xC3 @ value
  	} 
 	; Compare Memory with Accumulator (zero page) [Z N C]
 	CMP {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x5C @ value
  	} 
 	; Compare Memory with Accumulator (zero page - X index) [Z N C O]
 	CMP {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xB4 @ value
  	} 
 	; Compare Memory with Accumulator (zero page - Y index) [Z N C O]
 	CMP {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xB5 @ value
  	} 
 	; Compare Memory with Register D (absolute) [Z N C]
 	CPD {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x44 @ value
  	} 
 	; Compare Register E and Register D [Z N C]
@@ -266,40 +266,40 @@
  	} 
 	; Compare Memory with Register D (immediate) [Z N C]
 	CPD {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xE5 @ value
  	} 
 	CPD #{value: u8} => asm { CPD {value} }
 	; Compare Memory with Register D (zero page) [Z N C]
 	CPD {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x43 @ value
  	} 
 	; Compare Memory with Register E (absolute) [Z N C]
 	CPE {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x46 @ value
  	} 
 	; Compare Memory with Register E (immediate) [Z N C]
 	CPE {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xE4 @ value
  	} 
 	CPE #{value: u8} => asm { CPE {value} }
 	; Compare Memory with Register E (zero page) [Z N C]
 	CPE {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x45 @ value
  	} 
 	; Compare Memory with Register X (absolute) [Z N C]
 	CPX {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x4A @ value
  	} 
 	; Compare Register D and Register X [Z N C]
@@ -312,15 +312,15 @@
  	} 
 	; Compare Memory and Register X (immediate) [Z N C]
 	CPX {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xE0 @ value
  	} 
 	CPX #{value: u8} => asm { CPX {value} }
 	; Compare Memory with Register X (zero page) [Z N C]
 	CPX {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x47 @ value
  	} 
 	; Compare Register Y and Register X [Z N C]
@@ -329,8 +329,8 @@
  	} 
 	; Compare Memory with Register Y (absolute) [Z N C]
 	CPY {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x4E @ value
  	} 
 	; Compare Register D and Register Y [Z N C]
@@ -343,27 +343,27 @@
  	} 
 	; Compare Memory and Register Y (immediate) [Z N C]
 	CPY {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xE3 @ value
  	} 
 	CPY #{value: u8} => asm { CPY {value} }
 	; Compare Memory with Register Y (zero page) [Z N C]
 	CPY {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x4B @ value
  	} 
 	; Decrement Memory by One (absolute) [Z N]
 	DEC {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x53 @ value
  	} 
 	; Decrement Memory by One (zero page) [Z N]
 	DEC {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xCE @ value
  	} 
 	; Decrement Register D by One [Z N]
@@ -376,8 +376,8 @@
  	} 
 	; Decrement Memory Word by One (zero page) [C]
 	DEW {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xF2 @ value @ (value + 1)`16
  	} 
 	; Decrement Register X by One [Z N]
@@ -394,8 +394,8 @@
  	} 
 	; Exclusive-OR Memory with Accumulator (absolute) [Z N]
 	EOR {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x12 @ value
  	} 
 	; Exclusive-OR Register D with Accumulator [Z N]
@@ -408,15 +408,15 @@
  	} 
 	; Exclusive-OR Memory with Accumulator (immediate) [Z N]
 	EOR {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0x49 @ value
  	} 
 	EOR #{value: u8} => asm { EOR {value} }
 	; Exclusive-OR Memory with Accumulator (zero page) [Z N]
 	EOR {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x11 @ value
  	} 
 	; Freeze CPU 
@@ -425,14 +425,14 @@
  	} 
 	; Increment Memory by One (absolute) [Z N]
 	INC {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x52 @ value
  	} 
 	; Increment Memory by One (zero page) [Z N]
 	INC {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xEE @ value
  	} 
 	; Increment Register D by One [Z N]
@@ -445,8 +445,8 @@
  	} 
 	; Increment Memory Word by One (zero page) [C]
 	INW {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xF1 @ value @ (value + 1)`16
  	} 
 	; Increment Register X by One [Z N]
@@ -459,74 +459,74 @@
  	} 
 	; Jump to New Location (absolute) 
 	JMP {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x4D @ value
  	} 
 	; Jump to New Location (indirect - absolute) 
 	JMP ({value: u24}) => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x91 @ value
  	} 
 	; Jump to New Location (indirect - zero page) 
 	JMP ({value: u16}) => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x8F @ value
  	} 
 	; Jump to New Location (indirect - zero page - X pre-index) 
 	JMP ({value: u16},x) => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xF3 @ value
  	} 
 	; Jump to New Location (zero page) 
 	JMP {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x4C @ value
  	} 
 	; Jump to New Location Saving Return Address (absolute) 
 	JSR {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x21 @ value
  	} 
 	; Jump to New Location Saving Return Address (indirect - absolute) 
 	JSR ({value: u24}) => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x93 @ value
  	} 
 	; Jump to New Location Saving Return Address (indirect - zero page) 
 	JSR ({value: u16}) => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x92 @ value @ 0x00
  	} 
 	; Jump to New Location Saving Return Address (zero page) 
 	JSR {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x20 @ value @ 0x00
  	} 
 	; Load Accumulator with Memory (absolute) [Z N]
 	LDA {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0xA7 @ value
  	} 
 	; Load Accumulator with Memory (absolute - X index) [Z O N]
 	LDA {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0xBE @ value
  	} 
 	; Load Accumulator with Memory (absolute - Y index) [Z O N]
 	LDA {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x32 @ value
  	} 
 	; Load Accumulator from [D:E], then increment D:E [Z N O]
@@ -539,45 +539,45 @@
  	} 
 	; Load Accumulator with Memory (immediate) [Z N]
 	LDA {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xA9 @ value
  	} 
 	LDA #{value: u8} => asm { LDA {value} }
 	; Load Accumulator with Memory (indirect - zero page) [Z N]
 	LDA ({value: u16}) => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xB1 @ value
  	} 
 	; Load Accumulator with Memory (indirect - zero page - X index) [Z N C]
 	LDA ({value: u16}),x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xBC @ value
  	} 
 	; Load Accumulator with Memory (indirect - zero page - Y index) [Z N C]
 	LDA ({value: u16}),y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xC1 @ value
  	} 
 	; Load Accumulator with Memory (zero page) [Z N]
 	LDA {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xAD @ value
  	} 
 	; Load Accumulator with Memory (zero page - X index) [Z O N]
 	LDA {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xBD @ value
  	} 
 	; Load Accumulator with Memory (zero page - Y index) [Z O N]
 	LDA {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x31 @ value
  	} 
 	; Load Accumulator with Memory (YDE pointer - absolute - X index) [Z O N]
@@ -590,121 +590,121 @@
  	} 
 	; Load Register D with Memory (absolute) [Z N]
 	LDD {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x34 @ value
  	} 
 	; Load Register D with Memory (immediate) [Z N]
 	LDD {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xA5 @ value
  	} 
 	LDD #{value: u8} => asm { LDD {value} }
 	; Load Register D with Memory (zero page) [Z N]
 	LDD {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x33 @ value
  	} 
 	; Load Register D with Memory (zero page - X index) [Z O N]
 	LDD {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x1E @ value
  	} 
 	; Load Register E with Memory (absolute) [Z N]
 	LDE {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x36 @ value
  	} 
 	; Load Register E with Memory (immediate) [Z N]
 	LDE {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xA6 @ value
  	} 
 	LDE #{value: u8} => asm { LDE {value} }
 	; Load Register E with Memory (zero page) [Z N]
 	LDE {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x35 @ value
  	} 
 	; Load Register E with Memory (zero page - X index) [Z O N]
 	LDE {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x1F @ value
  	} 
 	; Load Output with Memory (absolute) 
 	LDO {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x41 @ value
  	} 
 	; Load Output with Memory (immediate) 
 	LDO {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xFE @ value
  	} 
 	LDO #{value: u8} => asm { LDO {value} }
 	; Load Output with Memory (zero page) 
 	LDO {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xFD @ value
  	} 
 	; Load Register X with Memory (absolute) [Z N]
 	LDX {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0xA4 @ value
  	} 
 	; Load Register X with Memory (immediate) [Z N]
 	LDX {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xA2 @ value
  	} 
 	LDX #{value: u8} => asm { LDX {value} }
 	; Load Register X with Memory (zero page) [Z N]
 	LDX {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xA3 @ value
  	} 
 	; Load Register X with Memory (zero page - Y index) [Z O N]
 	LDX {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x1C @ value
  	} 
 	; Load Register Y with Memory (absolute) [Z N]
 	LDY {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x39 @ value
  	} 
 	; Load Register Y with Memory (immediate) [Z N]
 	LDY {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xA0 @ value
  	} 
 	LDY #{value: u8} => asm { LDY {value} }
 	; Load Register Y with Memory (zero page) [Z N]
 	LDY {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x37 @ value
  	} 
 	; Load Register Y with Memory (zero page - X index) [Z O N]
 	LDY {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x1D @ value
  	} 
 	; Shift One Bit Right (accumulator) [Z N C]
@@ -713,8 +713,8 @@
  	} 
 	; Shift One Bit Right (zero page) [Z N C]
 	LSR {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x1B @ value @ 0x01
  	} 
 	; No Operation 
@@ -723,8 +723,8 @@
  	} 
 	; OR Memory with Accumulator (absolute) [Z N]
 	ORA {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x0D @ value
  	} 
 	; OR Register D with Accumulator [Z N]
@@ -737,15 +737,15 @@
  	} 
 	; OR Memory with Accumulator (immediate) [Z N]
 	ORA {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0x0B @ value
  	} 
 	ORA #{value: u8} => asm { ORA {value} }
 	; OR Memory with Accumulator (zero page) [Z N]
 	ORA {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x0C @ value
  	} 
 	; Push Accumulator on Stack 
@@ -790,8 +790,8 @@
  	} 
 	; Rotate One Bit Left (absolute) [Z N C]
 	ROL {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x54 @ value
  	} 
 	; Rotate One Bit Left (accumulator) [Z N C]
@@ -808,14 +808,14 @@
  	} 
 	; Rotate One Bit Left (zero page) [Z N C]
 	ROL {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x26 @ value
  	} 
 	; Rotate One Bit Right (absolute) [Z N C]
 	ROR {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x55 @ value @ 0x01
  	} 
 	; Rotate One Bit Right (accumulator) [Z N C]
@@ -832,8 +832,8 @@
  	} 
 	; Rotate One Bit Right (zero page) [Z N C]
 	ROR {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x66 @ value @ 0x01
  	} 
 	; Return from Interrupt [I]
@@ -846,20 +846,20 @@
  	} 
 	; Subtract Memory from Accumulator with Borrow (absolute) [Z N C]
 	SBC {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x5B @ value
  	} 
 	; Subtract Memory from Accumulator with Borrow (absolute - X index) [Z N C]
 	SBC {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x61 @ value
  	} 
 	; Subtract Memory from Accumulator with Borrow (absolute - Y index) [Z N C]
 	SBC {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x89 @ value
  	} 
 	; Subtract Register D from Accumulator with Borrow [Z N C]
@@ -872,27 +872,27 @@
  	} 
 	; Subtract Memory from Accumulator with Borrow (immediate) [Z N C]
 	SBC {value: u8} => { 
-		assert(value >= 0)
-		assert(value <= 0xff)
+		$assert(value >= 0)
+		$assert(value <= 0xff)
 		0xE9 @ value
  	} 
 	SBC #{value: u8} => asm { SBC {value} }
 	; Subtract Memory from Accumulator with Borrow (zero page) [Z N C]
 	SBC {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xED @ value
  	} 
 	; Subtract Memory from Accumulator with Borrow (zero page - X index) [Z N C]
 	SBC {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x5F @ value
  	} 
 	; Subtract Memory from Accumulator with Borrow (zero page - Y index) [Z N C]
 	SBC {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x88 @ value
  	} 
 	; Subtract Register E from Register X with Borrow [Z N C]
@@ -917,20 +917,20 @@
  	} 
 	; Store Accumulator in Memory (absolute) 
 	STA {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x8E @ value
  	} 
 	; Store Accumulator in Memory (absolute - X index) [O]
 	STA {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x62 @ value
  	} 
 	; Store Accumulator in Memory (absolute - Y index) [O]
 	STA {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x70 @ value
  	} 
 	; Store Accumulator to [D:E], then increment D:E [O]
@@ -943,38 +943,38 @@
  	} 
 	; Store Accumulator in Memory (indirect - zero page) 
 	STA ({value: u16}) => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xB8 @ value
  	} 
 	; Store Accumulator in Memory (indirect - zero page - X index) [C]
 	STA ({value: u16}),x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xBF @ value
  	} 
 	; Store Accumulator in Memory (indirect - zero page - Y index) [C]
 	STA ({value: u16}),y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0xC2 @ value
  	} 
 	; Store Accumulator in Memory (zero page) 
 	STA {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x8D @ value
  	} 
 	; Store Accumulator in Memory (zero page - X index) [O]
 	STA {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x9D @ value
  	} 
 	; Store Accumulator in Memory (zero page - Y index) [O]
 	STA {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x6E @ value
  	} 
 	; Store Accumulator in Memory (YDE pointer - absolute - X index) [O]
@@ -987,122 +987,122 @@
  	} 
 	; Store Register D in Memory (absolute) 
 	STD {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x7B @ value
  	} 
 	; Store Register D in Memory (absolute - X index) [O]
 	STD {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x7D @ value
  	} 
 	; Store Register D in Memory (absolute - Y index) [O]
 	STD {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x7F @ value
  	} 
 	; Store Register D in Memory (zero page) 
 	STD {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x7A @ value
  	} 
 	; Store Register D in Memory (zero page - X index) [O]
 	STD {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x7C @ value
  	} 
 	; Store Register D in Memory (zero page - Y index) [O]
 	STD {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x7E @ value
  	} 
 	; Store Register E in Memory (absolute) 
 	STE {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x81 @ value
  	} 
 	; Store Register E in Memory (absolute - X index) [O]
 	STE {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x83 @ value
  	} 
 	; Store Register E in Memory (absolute - Y index) [O]
 	STE {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x85 @ value
  	} 
 	; Store Register E in Memory (zero page) 
 	STE {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x80 @ value
  	} 
 	; Store Register E in Memory (zero page - X index) [O]
 	STE {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x82 @ value
  	} 
 	; Store Register E in Memory (zero page - Y index) [O]
 	STE {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x84 @ value
  	} 
 	; Store Register X in Memory (absolute) 
 	STX {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x72 @ value
  	} 
 	; Store Register X in Memory (absolute - Y index) [O]
 	STX {value: u24},y  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x74 @ value
  	} 
 	; Store Register X in Memory (zero page) 
 	STX {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x71 @ value
  	} 
 	; Store Register X in Memory (zero page - Y index) [O]
 	STX {value: u16},y  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x73 @ value
  	} 
 	; Store Register Y in Memory (absolute) 
 	STY {value: u24} => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x76 @ value
  	} 
 	; Store Register Y in Memory (absolute - X index) [O]
 	STY {value: u24},x  => { 
-		assert(value >= 0x10000)
-		assert(value <= 0xffffff)
+		$assert(value >= 0x10000)
+		$assert(value <= 0xffffff)
 		0x79 @ value
  	} 
 	; Store Register Y in Memory (zero page) 
 	STY {value: u16} => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x75 @ value
  	} 
 	; Store Register Y in Memory (zero page - X index) [O]
 	STY {value: u16},x  => { 
-		assert(value >= 0x100)
-		assert(value <= 0xffff)
+		$assert(value >= 0x100)
+		$assert(value <= 0xffff)
 		0x77 @ value
  	} 
 	; Transfer Accumulator to Register D [Z N]

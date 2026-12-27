@@ -7,7 +7,7 @@ source .venv/bin/activate
 ./tests/run.sh
 ```
 
-The suite needs `customasm` 0.13.13 (`cargo install customasm --version 0.13.13`).
+The suite needs `customasm` 0.14.2 (`cargo install customasm --version 0.14.2`).
 
 The script rebuilds the ROM and apps, builds `otto-sim`, then runs:
 

@@ -12,10 +12,10 @@ fi
 
 customasm_version="$(customasm --version | head -n 1)"
 case "$customasm_version" in
-    *"v0.13.13"*) ;;
+    *"v0.14.2"*) ;;
     *)
-        echo "customasm 0.13.13 is required (found: ${customasm_version})" >&2
-        echo "Install with: cargo install customasm --version 0.13.13" >&2
+        echo "customasm 0.14.2 is required (found: ${customasm_version})" >&2
+        echo "Install with: cargo install customasm --version 0.14.2" >&2
         exit 1
         ;;
 esac
