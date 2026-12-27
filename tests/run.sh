@@ -22,12 +22,13 @@ esac
 
 echo "== generate-all =="
 ./generate-all.sh
+./generate-all.sh --self-test
 
 echo "== build otto-sim =="
-cargo build --release --manifest-path sim/Cargo.toml --target-dir sim/target
+cargo build --release --manifest-path src/sim/Cargo.toml --target-dir src/sim/target
 
 echo "== cargo test =="
-cargo test --manifest-path sim/Cargo.toml --target-dir sim/target
+cargo test --manifest-path src/sim/Cargo.toml --target-dir src/sim/target
 
 echo "== host tests =="
 python3 tests/host/test_shell_mount_dir.py

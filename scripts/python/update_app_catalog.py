@@ -10,17 +10,17 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-ABI_ROOT = REPO_ROOT / "kernel" / "abi"
+ABI_ROOT = REPO_ROOT / "roms" / "abi"
 APPS_ROOT = REPO_ROOT / "roms" / "apps"
 CATALOG_PATH = APPS_ROOT / "catalog.json"
-KERNEL_ASM = REPO_ROOT / "kernel" / "kernel.asm"
+KERNEL_ASM = REPO_ROOT / "src" / "kernel" / "kernel.asm"
 
 
 def read_kernel_version() -> str:
     text = KERNEL_ASM.read_text(encoding="utf-8")
     match = re.search(r'#const\s+KERNEL_VERSION\s*=\s*"([^"]+)"', text)
     if not match:
-        raise SystemExit("KERNEL_VERSION not found in kernel/kernel.asm")
+        raise SystemExit("KERNEL_VERSION not found in src/kernel/kernel.asm")
     return match.group(1)
 
 

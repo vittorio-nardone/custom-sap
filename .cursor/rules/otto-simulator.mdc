@@ -1,12 +1,12 @@
 ---
 description: Otto CPU simulator — headless testing and CI workflow
-globs: otto-sim,sim/**,tests/**
+globs: otto-sim,src/sim/**,tests/**
 alwaysApply: false
 ---
 
 # Otto Simulator (`./otto-sim`)
 
-Launch from the repository root. The shortcut builds `sim/target/release/otto-sim` if needed. Default startup runs the kernel boot-test suite; automated tests pass `--no-boot-tests`. `--max-cycles` counts microsteps.
+Launch from the repository root. The shortcut builds `src/sim/target/release/otto-sim` if needed. Default startup runs the kernel boot-test suite; automated tests pass `--no-boot-tests`. `--max-cycles` counts microsteps.
 
 ## Headless / automated testing
 
@@ -24,7 +24,7 @@ echo $?   # 0=success, 1=timeout or boot tests failed, 2=error or bad arguments
 | `--address 0xADDR` | Load address (default 0x8400) |
 | `--input '...'` | Scripted keyboard input |
 | `--dump-regs FILE` | JSON register dump on exit |
-| `--ch376` | Emulate the CH376 USB stick |
+| `--ch376` | Emulate the CH376 USB stick from `dist/` |
 | `--serial-device PATH` | Real serial port for ACIA (e.g. FTDI → VGA32) |
 | `--serial-baud N` | Baud for `--serial-device` (default 115200) |
 

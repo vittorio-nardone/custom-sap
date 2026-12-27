@@ -6,21 +6,21 @@ The CPU is built from 7400-series TTL ICs, not a commercial microprocessor.
 ## Build & Tools
 
 - **Python venv**: `source .venv/bin/activate` (Python 3.11, required for build scripts, Pascal tools, and the test suite)
-- **Simulator**: `./otto-sim` from the repository root (builds `sim/target/release/otto-sim` if needed)
+- **Simulator**: `./otto-sim` from the repository root (builds `src/sim/target/release/otto-sim` if needed)
 - **Assembler**: [CustomASM](https://github.com/hlorenzi/customasm) 0.14.2 (`cargo install customasm --version 0.14.2`). The generated ruledefs call `$assert()`.
 - **Build all (release)**: `source .venv/bin/activate && ./generate-all.sh`
-  - Regenerates microcode ROMs, lookup tables, unified ROM binary (kernel + P-Machine), symbols, all apps in `apps/`, and all Pascal examples in `pascal/examples/`
+  - Regenerates microcode ROMs, lookup tables, unified ROM binary (kernel + P-Machine), symbols, example apps in `src/examples/asm/` and OS programs onto `dist/`, and all Pascal examples in `src/pascal/examples/`
   - **Always run this after modifying kernel or P-Machine files** to ensure symbols.asm stays in sync with kernel addresses
-  - Release mode: no boot tests, includes TinyPascal P-Machine in ROM; on-board editor/compiler built as `apps/tinypascal_ide.asm` (load at 0x020000 via XMODEM)
-- **Build all (debug)**: `source .venv/bin/activate && ./generate-all.sh --debug`
-  - Debug mode: includes boot tests (CPU instruction + math + float tests), TinyPascal P-Machine in ROM (IDE same as release)
+  - Release mode: no boot tests, includes TinyPascal P-Machine in ROM; on-board editor/compiler built as `src/os/bin/tinypascal_ide.asm` (load at 0x020000 via XMODEM)
+- **Build all (self-test)**: `source .venv/bin/activate && ./generate-all.sh --self-test`
+  - Self-test mode: includes boot tests (CPU instruction + math + float tests), omits the P-Machine, writes `roms/selftest/`, and leaves the release ROM untouched
 - **Build apps only** (no ROM rebuild): `./scripts/build-apps.sh` or `./scripts/build-apps.sh --pascal`
-- **Kernel ABI** (apps for older EEPROM hardware): see `kernel/abi/README.md`
+- **Kernel ABI** (apps for older EEPROM hardware): see `roms/abi/README.md`
   - Save snapshot after flash: `./scripts/save-kernel-abi.sh` or `./generate-all.sh --save-abi`
   - Build for saved kernel: `./scripts/build-apps.sh --abi v1.2.101` (add `--pascal` for Pascal examples)
   - List saved ABIs: `./scripts/save-kernel-abi.sh --list`
-- **Compile single app**: `customasm apps/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin`
-- **Compile Pascal program**: `python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin`
+- **Compile single app**: `customasm src/examples/asm/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin`
+- **Compile Pascal program**: `python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin`
 - **Simulator (interactive)**: `./otto-sim --program roms/apps/current/asm/myapp.bin`
 - **Simulator (headless/test)**: `./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/myapp.bin --max-cycles 5000000 --quiet`
 - **Test suite**: `./tests/run.sh`
@@ -32,9 +32,9 @@ Build scripts live under `scripts/`. Root `./generate-all.sh` orchestrates the f
 
 The three ROM chips (24 KB total) are built as a single compilation unit. The kernel and P-Machine share the same address space (0x0000-0x5FFF) and are compiled together. This allows the P-Machine to use free space from the kernel banks and vice versa.
 
-Build configuration is controlled by `kernel/build_config.asm` (set automatically by `generate-all.sh`):
-- `BUILD_DEBUG = 0` (release): boot tests excluded, ~11 KB free for development (varies with build)
-- `BUILD_DEBUG = 1` (debug): boot tests included, ~8 KB free (varies with build)
+Build configuration is controlled by `src/kernel/build_config.asm` (set automatically by `generate-all.sh`):
+- `BUILD_SELFTEST = 0` (release): boot tests excluded, P-Machine included
+- `BUILD_SELFTEST = 1` (self-test): boot tests included, P-Machine omitted so the image fits in 24 KB
 
 **Important customasm limitation**: `#include` inside `#if` blocks scopes labels to the `#if` block. Always put `#if` guards INSIDE included files, never wrap `#include` with `#if`.
 
@@ -99,8 +99,8 @@ D (MSB) and E (LSB) form a 16-bit pointer for indirect addressing:
 0x006800-0x007FFF  (6 KB)  Video RAM (reserved)
 
 0x008000-0x00FFFF  (32 KB) Main RAM
-  0x8000-0x83FF  (1 KB)    Kernel reserved variables (see kernel/memmap.asm for full map)
-  0x8284-0x82EF            USB storage (CH376) hot vars + state — see kernel/storage/README.md
+  0x8000-0x83FF  (1 KB)    Kernel reserved variables (see src/kernel/memmap.asm for full map)
+  0x8284-0x82EF            USB storage (CH376) hot vars + state — see src/kernel/storage/README.md
   0x8400-0xEFFF  (27 KB)   Application RAM (apps load here)
   0xF000-0xFFFF  (4 KB)    Stack (grows downward from 0xFFFF)
 
@@ -473,7 +473,7 @@ Handler pointers are stored at fixed addresses:
 
 ## Kernel API (key functions)
 
-Include `kernel/symbols.asm` to access these. Call with `JSR`.
+Include `src/kernel/symbols.asm` to access these. Call with `JSR`.
 
 ### Serial I/O
 | Symbol | Address | Description |
@@ -525,11 +525,11 @@ Include `kernel/symbols.asm` to access these. Call with `JSR`.
 
 ### USB storage (CH376S, optional)
 Polling-only FAT access over ACIA #2. Lazy init — absent module returns `C=0`, never blocks boot.
-Word shell (`kernel/shell.asm`): `mount` / `umount`, `dir` / `cd`, `path`,
+Word shell (`src/kernel/shell.asm`): `mount` / `umount`, `dir` / `cd`, `path`,
 `load file [addr]`, `save file len [addr]` (OT on save), `exec` / bare `NAME` (CWD then `PATH`),
 Tab-complete. Otto OS file utils live in stick `/BIN` (`more`, `edit`, `fcopy`, `ren`, `find`,
 `del`, `mkdir`, `rmdir`). `dir` lists directories first, then files (alpha). See `docs/otto-os.md`.
-Full API and OT rules: `kernel/storage/README.md`.
+Full API and OT rules: `src/kernel/storage/README.md`.
 
 | Symbol | Description |
 |--------|-------------|
@@ -540,14 +540,14 @@ Full API and OT rules: `kernel/storage/README.md`.
 | STORAGE_DELETE / STORAGE_MKDIR / STORAGE_RMDIR | Erase file; create dir; remove empty dir |
 | STORAGE_CHECK_RANGE | Reject I/O `0x6000–0x67FF` and video `0x6800–0x7FFF`; max ~64 KB |
 
-Addresses in `kernel/symbols.asm`. Smoke test: `apps/storage_smoke.asm`.
-Line editor app: `apps/edit.asm` (USB text files; launch via `edit` / `exec EDIT.BIN`).
+Addresses in `src/kernel/symbols.asm`. Smoke test: `src/examples/asm/storage_smoke.asm`.
+Line editor app: `src/os/bin/edit.asm` (USB text files; launch via `edit` / `exec EDIT.BIN`).
 
 ## Application Template
 
 ```assembly
-#include "../assembly/ruledef.asm"
-#include "../kernel/symbols.asm"
+#include "../../asm/ruledef.asm"
+#include "../../kernel/symbols.asm"
 
 #bankdef ram
 {
@@ -582,7 +582,7 @@ Line editor app: `apps/edit.asm` (USB text files; launch via `edit` / `exec EDIT
 - Local labels start with `.` (e.g., `.loop`, `.msg`)
 - DE register pair is the standard way to pass 16-bit pointers (D=MSB, E=LSB)
 - Data directives: `#d` for bytes/strings
-- Compile: `customasm apps/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin`
+- Compile: `customasm src/examples/asm/myapp.asm -f binary -o roms/apps/current/asm/myapp.bin`
 - Upload to hardware via XMODEM protocol (kernel menu) or load in simulator
 
 ### Arithmetic Notes
@@ -592,7 +592,7 @@ Line editor app: `apps/edit.asm` (USB text files; launch via `edit` / `exec EDIT
 
 ## Simulator (otto-sim)
 
-The project simulator is `otto-sim`, a microcode-level model of the Otto CPU. Launch it from the repository root with `./otto-sim`. The shortcut builds `sim/target/release/otto-sim` when that binary is missing.
+The project simulator is `otto-sim`, a microcode-level model of the Otto CPU. Launch it from the repository root with `./otto-sim`. The shortcut builds `src/sim/target/release/otto-sim` when that binary is missing.
 
 By default the simulator runs the kernel boot-test suite before the session. Automated tests pass `--no-boot-tests`. `--max-cycles` counts microsteps.
 
@@ -671,11 +671,11 @@ Output JSON contains: `A`, `X`, `Y`, `D`, `E`, `OUT`, `PC`, `SP`, `IR`, `T`, `MA
 **Serial (ACIA)**:
 - **0x6020** (read): status
 - **0x6021** (read/write): receive/transmit
-- **0x6022/0x6023**: ACIA #2 (CH376). Without `--ch376`, reads stay idle. With `--ch376`, the emulator in `sim/src/ch376.rs` backs a host directory as the USB stick (default `roms/sim/ch376/`).
+- **0x6022/0x6023**: ACIA #2 (CH376). Without `--ch376`, reads stay idle. With `--ch376`, the emulator in `src/sim/src/ch376.rs` backs a host directory as the USB stick (default `dist/`).
 
 **CH376 emulator** (`--ch376`):
-- Maps `roms/sim/ch376/` (or `--ch376-dir <path>`) as the FAT root.
-- Enough for shell USB cmds, `STORAGE_*` API, and `apps/storage_smoke.asm`.
+- Maps `dist/` (or `--ch376-dir <path>`) as the FAT root.
+- Enough for shell USB cmds, `STORAGE_*` API, and `src/examples/asm/storage_smoke.asm`.
 
 ```bash
 ./otto-sim --no-boot-tests --ch376 --headless --input $'mount\rdir\r' --max-cycles 10000000
@@ -711,7 +711,7 @@ Project Otto includes a Tiny Pascal system: a P-Machine bytecode interpreter in 
 
 ### Architecture
 
-The Pascal P-Machine is part of the unified ROM build (compiled together with the kernel). The Python cross-compiler (`pascal_compiler.py`) compiles `.pas` source files into self-executing binaries that include a native Otto stub followed by P-code bytecode. These binaries load at 0x8400 like any other app and run with the `r` command (or `--autorun`). The stub's JSR target address is read from `kernel/symbols.asm` (PM_ENTRY) at compile time.
+The Pascal P-Machine is part of the unified ROM build (compiled together with the kernel). The Python cross-compiler (`src/pascal/pascal_compiler.py`) compiles `.pas` source files into self-executing binaries that include a native Otto stub followed by P-code bytecode. These binaries load at 0x8400 like any other app and run with the `r` command (or `--autorun`). The stub's JSR target address is read from `src/kernel/symbols.asm` (PM_ENTRY) at compile time.
 
 The kernel menu also provides a `p` command that directly invokes the P-Machine on pure P-code data at 0x8400 (without the native stub).
 
@@ -789,7 +789,7 @@ Standard Procedures (CSP):
 source .venv/bin/activate
 
 # 1. Compile Pascal to self-executing binary
-python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
+python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
 
 # 2. Run in simulator (works with standard --autorun)
 ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
@@ -861,11 +861,11 @@ end.
 
 Comments: `{ block }`, `(* block *)`, `// line`
 
-See `pascal/LANGUAGE.md` for full language reference.
+See `src/pascal/LANGUAGE.md` for full language reference.
 
 ### On-board Editor/Compiler
 
-The line editor and single-pass Pascal compiler are **not** in ROM: build output is `roms/apps/current/asm/tinypascal_ide.bin`. Upload with **`u020000`** (XMODEM + OT header) and run with **`r020000`**. Compiler workspace lives on expansion RAM page 1 from about `0x016000` (see `pascal/consts.asm`); editor source remains on page 1 from `0x010000`.
+The line editor and single-pass Pascal compiler are **not** in ROM: build output is `dist/BIN/TINYPASCAL.BIN`. Upload with **`u020000`** (XMODEM + OT header) and run with **`r020000`**. Compiler workspace lives on expansion RAM page 1 from about `0x016000` (see `src/pascal/consts.asm`); editor source remains on page 1 from `0x010000`.
 
 #### Editor Commands
 
@@ -889,23 +889,23 @@ Source is stored in expansion RAM page 1 (0x010000+), up to 255 lines with 80 by
 source .venv/bin/activate
 
 # Load IDE at 0x020000, autorun kernel with r020000, then drive the editor (q = quit to kernel)
-./otto-sim --no-boot-tests --autorun --program roms/apps/current/asm/tinypascal_ide.bin --address 0x020000 \
+./otto-sim --no-boot-tests --autorun --program dist/BIN/TINYPASCAL.BIN --address 0x020000 \
   --max-cycles 5000000 --input $'lo\rprogram T;\rbegin\rwriteln(42)\rend.\r\r\rr\rq\r'
 ```
 
 #### TinyPascal regression suite (`tinypascal_suite.pas`)
 
-Use `pascal/examples/tinypascal_suite.pas` as a minimal regression suite so the **Python cross-compiler** (`pascal_compiler.py`) and the **on-board compiler** (TinyPascal IDE) stay aligned after changes to `pascal/compiler.asm`, `pascal/pmachine.asm`, `pascal/editor.asm`, `pascal/consts.asm`, `symbols.txt`, or the Python compiler.
+Use `src/pascal/examples/tinypascal_suite.pas` as a minimal regression suite so the **Python cross-compiler** (`src/pascal/pascal_compiler.py`) and the **on-board compiler** (TinyPascal IDE) stay aligned after changes to `src/pascal/compiler.asm`, `src/pascal/pmachine.asm`, `src/pascal/editor.asm`, `src/pascal/consts.asm`, `roms/system/symbols.txt`, or the Python compiler.
 
 - Keep each source line **≤ 79 characters** and under the editor line cap (~255).
 - After edits to those files or the kernel, run `source .venv/bin/activate && ./generate-all.sh` (see **Build & Tools** above).
-- **Known limitation:** the on-board compiler currently miscompiles some programs that use **`string` variable assignments** (and related string-expression cases) in small test programs. The suite therefore uses only **`writeln('...')` string literals** for the string smoke check. Full on-board coverage for `string`, `length`, and comparisons will need a fix in `pascal/compiler.asm`.
+- **Known limitation:** the on-board compiler currently miscompiles some programs that use **`string` variable assignments** (and related string-expression cases) in small test programs. The suite therefore uses only **`writeln('...')` string literals** for the string smoke check. Full on-board coverage for `string`, `length`, and comparisons will need a fix in `src/pascal/compiler.asm`.
 
 **Cross-compiler (Python) + P-Machine @ 0x8400:**
 
 ```bash
 source .venv/bin/activate
-python pascal_compiler.py pascal/examples/tinypascal_suite.pas \
+python src/pascal/pascal_compiler.py src/pascal/examples/tinypascal_suite.pas \
   -o roms/apps/current/pascal/tinypascal_suite.bin
 ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/tinypascal_suite.bin \
   --max-cycles 4000000 --quiet
@@ -913,7 +913,7 @@ python pascal_compiler.py pascal/examples/tinypascal_suite.pas \
 
 Expected output includes `--- suite ---`, numeric lines, `proc_ok`, `str_eq`, `not_ok`, `--- done ---`, exit code `0`.
 
-**On-board IDE @ 0x020000 with `lo` + `r`:** `apps/tinypascal_ide.asm` builds to `roms/apps/current/asm/tinypascal_ide.bin`. Load it at **0x020000** in the simulator; autorun sends `r020000` and starts the IDE.
+**On-board IDE @ 0x020000 with `lo` + `r`:** `src/os/bin/tinypascal_ide.asm` builds to `dist/BIN/TINYPASCAL.BIN`. Load it at **0x020000** in the simulator; autorun sends `r020000` and starts the IDE.
 
 Automated paste + compile + run:
 
@@ -936,54 +936,28 @@ The on-board compiler supports the full Tiny Pascal language including procedure
 
 ```
 .venv/                   - Python 3.11 virtual environment
-assembly/ruledef.asm     - Instruction set definitions for CustomASM
-generate-all.sh          - Full build (ROM + apps)
+generate-all.sh          - Full build (ROM + examples + OS stick)
 otto-sim                 - Simulator launcher
-sim/                     - Microcode simulator sources and unit tests
-tests/                   - Host, Pascal, and documentation checks
-pascal_compiler.py       - Tiny Pascal to P-code compiler
-scripts/                 - Build implementation (see scripts/README.md)
-  build-apps.sh          - App compiler
-  save-kernel-abi.sh     - Kernel ABI snapshot
-  lib/kernel-abi.sh      - Shared ABI helpers
-  python/                - microcode, lookup_tables, symbols, build_version, …
-kernel/
-  kernel.asm             - Main kernel (includes P-Machine in unified build)
-  abi/                   - Saved kernel ABI snapshots (v<version>/)
-  banks.asm              - ROM/RAM bank definitions (24 KB unified)
-  build_config.asm       - Build configuration (BUILD_DEBUG flag)
-  memmap.asm             - Kernel RAM allocation map (0x8000-0x83FF)
-  symbols.asm            - Exported kernel symbols/constants (auto-generated)
-  interrupt.asm          - Interrupt handling
-  serial.asm             - ACIA serial I/O
-  vt100.asm              - VT100 terminal escape sequences
-  math.asm               - Multiplication, division, sqrt, 16-bit signed math
-  utils.asm              - Hex/decimal conversions
-  xmodem.asm             - XMODEM/CRC file transfer
-  shell.asm              - Word shell (USB + monitor builtins, Tab-complete)
-  storage/               - CH376S USB mass-storage driver + dir listing helpers
-  tests.asm              - CPU instruction tests (debug build only)
-  float.asm              - Floating point (WIP)
-apps/                    - Example applications (incl. edit.asm line editor)
-pascal/
-  pmachine.asm           - P-Machine interpreter (part of unified build)
-  editor.asm             - On-board line editor
-  compiler.asm           - On-board single-pass Pascal compiler
-  consts.asm             - P-Machine/editor/compiler constants and RAM layout
-  LANGUAGE.md            - Tiny Pascal language reference
-  examples/              - Pascal example programs
-    hello.pas            - Hello World (MS1)
-    calc.pas             - Variables and arithmetic (MS2)
-    fizzbuzz.pas         - Control flow: for, if/else, mod (MS3)
-    functions.pas        - Recursive factorial (MS4)
-    bubblesort.pas       - Bubble sort with arrays (MS4.5)
-roms/                    - Compiled binaries
-  system/                - Kernel, P-Machine, microcode, 7-segment ROMs
-  apps/
+hardware/                - EasyEDA, Gerbers, simulation.dig, media
+src/
+  kernel/                - Unified kernel ROM sources (BUILD_SELFTEST in build_config.asm)
+  os/                    - Otto OS sources (bin/, games/, lib/)
+  pascal/                - P-Machine, on-board compiler/editor, pascal_compiler.py, examples
+  examples/asm/          - Example assembly apps for F10 / roms/apps
+  asm/                   - ruledef.asm, istructions.asm, istructions.csv
+  sim/                   - Microcode simulator sources and unit tests
+  lib/otto_link/         - Otto Link client (in progress)
+  devices/vga32/         - VGA32 / OttoTerminal firmware
+dist/                    - Current Otto OS USB stick image
+roms/
+  system/                - Release kernel, P-Machine, microcode, symbols.txt
+  selftest/              - Hardware self-test ROM
+  apps/                  - Example binaries and catalog.json
     catalog.json         - OttoTerminal F10 index (per-kernel targets)
-    current/             - Latest kernel apps
-      asm/               - Assembly app binaries
-      pascal/            - Pascal app binaries
-    v<version>/          - Apps for saved kernel ABI (e.g. v1.2.101/)
-istructions.csv          - Instruction reference (CSV)
+    current/             - Latest kernel examples
+    v<version>/          - Examples for saved kernel ABI (e.g. v1.2.101/)
+  abi/                   - Kernel ABI snapshots; new snapshots also copy dist/
+scripts/                 - Build implementation (see scripts/README.md)
+tests/                   - Host, Pascal, and documentation checks
+docs/                    - Otto OS and Otto Link notes
 ```

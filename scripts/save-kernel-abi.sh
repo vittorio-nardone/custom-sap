@@ -2,11 +2,11 @@
 #
 # save-kernel-abi.sh — snapshot kernel symbols for a specific hardware target
 #
-# Saves symbols.txt, symbols.asm, kernel-rom.bin, and manifest.json under
-# kernel/abi/v<KERNEL_VERSION>/ so apps can be rebuilt for EEPROMs that still
-# run that kernel.
+# Saves symbols.txt, symbols.asm, kernel-rom.bin, manifest.json, and a copy of
+# dist/ under roms/abi/v<KERNEL_VERSION>/ so apps can be rebuilt for EEPROMs
+# that still run that kernel.
 #
-# Run after ./generate-all.sh (or when kernel/symbols.asm is up to date).
+# Run after ./generate-all.sh (or when src/kernel/symbols.asm is up to date).
 #
 # Usage:
 #   ./scripts/save-kernel-abi.sh              # use KERNEL_VERSION from kernel.asm
@@ -29,7 +29,7 @@ usage() {
 Usage: ./scripts/save-kernel-abi.sh [options] [version]
 
 Options:
-  --force       Overwrite an existing kernel/abi/v<version>/ snapshot
+  --force       Overwrite an existing roms/abi/v<version>/ snapshot
   --list        List saved kernel ABI versions
   -h, --help    Show this help
 

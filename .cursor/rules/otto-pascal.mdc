@@ -1,24 +1,24 @@
 ---
 description: Tiny Pascal — P-Machine, compiler, on-board IDE
-globs: pascal/**
+globs: src/pascal/**
 alwaysApply: false
 ---
 
 # Tiny Pascal / P-Machine
 
-P-Machine in ROM (unified build). Python cross-compiler: `pascal_compiler.py`. Language ref: `pascal/LANGUAGE.md`.
+P-Machine in ROM (unified build). Python cross-compiler: `src/pascal/pascal_compiler.py`. Language ref: `src/pascal/LANGUAGE.md`.
 
 ## Compile & run (cross-compiler)
 
 ```bash
 source .venv/bin/activate
-python pascal_compiler.py pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
+python src/pascal/pascal_compiler.py src/pascal/examples/hello.pas -o roms/apps/current/pascal/hello.bin
 ./otto-sim --no-boot-tests --autorun --program roms/apps/current/pascal/hello.bin --max-cycles 5000000 --quiet
 ```
 
 Binaries load at **0x8400** with native stub → `JSR PM_ENTRY`. Kernel `p` command runs raw P-code at 0x8400.
 
-For older kernel EEPROMs: `./scripts/build-apps.sh --abi v1.2.101 --pascal` (uses `PM_ENTRY` from `kernel/abi/v1.2.101/symbols.asm`).
+For older kernel EEPROMs: `./scripts/build-apps.sh --abi v1.2.101 --pascal` (uses `PM_ENTRY` from `roms/abi/v1.2.101/symbols.asm`).
 
 ## P-Machine RAM
 
@@ -29,16 +29,16 @@ For older kernel EEPROMs: `./scripts/build-apps.sh --abi v1.2.101 --pascal` (use
 
 ## On-board IDE (not in ROM)
 
-Build: `apps/tinypascal_ide.asm` → `roms/apps/current/asm/tinypascal_ide.bin`
+Build: `src/os/bin/tinypascal_ide.asm` → `dist/BIN/TINYPASCAL.BIN`
 
 - Upload: **`u020000`**; run: **`r020000`**
-- Editor source: expansion RAM 0x010000+; compiler workspace ~0x016000 (`pascal/consts.asm`)
+- Editor source: expansion RAM 0x010000+; compiler workspace ~0x016000 (`src/pascal/consts.asm`)
 - **`lo` paste**: lines **≤ 79 characters** (80 chars + null breaks loader)
 - Editor: `n` new, `lo` load, `r` run, `q` quit
 
 ## Regression
 
-After changes to `pascal/compiler.asm`, `pmachine.asm`, `editor.asm`, or Python compiler:
+After changes to `src/pascal/compiler.asm`, `pmachine.asm`, `editor.asm`, or Python compiler:
 
 ```bash
 ./generate-all.sh

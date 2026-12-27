@@ -2,7 +2,7 @@
 """
 Confronta l'output P-Machine tra cross-compiler (Python) e compilatore on-board (IDE a 0x020000).
 
-Per ogni pascal/examples/*.pas: compila con pascal_compiler.py, esegue in otto-sim;
+Per ogni src/pascal/examples/*.pas: compila con src/pascal/pascal_compiler.py, esegue in otto-sim;
 poi esegue tinypascal_ide.bin con n/lo/.../r (due linee vuote terminano lo) e estrae il blocco
 tra "P-Machine (...): started" e "execution complete".
 
@@ -20,8 +20,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLES = ROOT / "pascal" / "examples"
-IDE_BIN = ROOT / "roms" / "apps" / "current" / "asm" / "tinypascal_ide.bin"
+EXAMPLES = ROOT / "src" / "pascal" / "examples"
+IDE_BIN = ROOT / "dist" / "BIN" / "TINYPASCAL.BIN"
 
 PM_BLOCK = re.compile(
     r"P-Machine \([^)]+\): started\r?\n(.*)\r?\nP-Machine \([^)]+\): execution complete",
@@ -113,7 +113,7 @@ def compile_pas(pas_path: Path, out_bin: Path) -> int:
     r = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "pascal_compiler.py"),
+            str(ROOT / "src/pascal/pascal_compiler.py"),
             str(pas_path),
             "-o",
             str(out_bin),

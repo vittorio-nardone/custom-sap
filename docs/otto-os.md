@@ -19,11 +19,13 @@ by loading a tool over the subject.
 ## Stick layout
 
 ```
-/BIN      EDIT MORE FCOPY REN FIND DEL MKDIR RMDIR DISASM
+/BIN      EDIT MORE FCOPY REN FIND DEL MKDIR RMDIR DISASM TINYPASCAL
 /DOCS     README.TXT GUIDE.TXT
-/GAMES    demos
+/GAMES    HELLO HANGMAN TETRIS
 /TMP      scratch
 ```
+
+Current stick image: `dist/`. Simulator `--ch376` mounts that directory.
 
 Apps load at **`0x8400`** (TPA), except `DISASM` / TinyPascal IDE (`0x020000` via OT).
 
