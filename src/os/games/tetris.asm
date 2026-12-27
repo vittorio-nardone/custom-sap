@@ -563,32 +563,24 @@ try_rotate:
     adc 0x01
     and 0x03
     sta test_rot
-    lda piece_x
-    sta test_x
     lda piece_y
     sta test_y
-    jsr fits_at_test
+    jsr rot_try_offsets
     bcc .rot_ok
-    ; wall kicks: try x-1, x+1, x-2, x+2
-    dec test_x
-    jsr fits_at_test
+    ; Floor kicks: CCW masks can sit one row lower in the 4×4 box.
+    lda test_y
+    beq .rot_fail
+    dec test_y
+    jsr rot_try_offsets
     bcc .rot_ok
-    inc test_x
-    inc test_x
-    jsr fits_at_test
+    lda test_y
+    beq .rot_fail
+    dec test_y
+    jsr rot_try_offsets
     bcc .rot_ok
-    dec test_x
-    dec test_x
-    dec test_x
-    jsr fits_at_test
-    bcc .rot_ok
-    inc test_x
-    inc test_x
-    inc test_x
-    inc test_x
-    jsr fits_at_test
-    bcc .rot_ok
-    rts                     ; fail, C already set
+.rot_fail:
+    sec
+    rts
 .rot_ok:
     lda test_x
     sta piece_x
@@ -596,6 +588,43 @@ try_rotate:
     sta piece_y
     lda test_rot
     sta piece_rot
+    clc
+    rts
+
+; Try test_rot/test_y at piece_x and wall kicks x-1,+1,-2,+2.
+; C=0 if any placement fits (test_x holds the successful x).
+rot_try_offsets:
+    lda piece_x
+    sta test_x
+    jsr fits_at_test
+    bcc .ok
+    lda piece_x
+    sec
+    sbc 0x01
+    sta test_x
+    jsr fits_at_test
+    bcc .ok
+    lda piece_x
+    clc
+    adc 0x01
+    sta test_x
+    jsr fits_at_test
+    bcc .ok
+    lda piece_x
+    sec
+    sbc 0x02
+    sta test_x
+    jsr fits_at_test
+    bcc .ok
+    lda piece_x
+    clc
+    adc 0x02
+    sta test_x
+    jsr fits_at_test
+    bcc .ok
+    sec
+    rts
+.ok:
     clc
     rts
 
@@ -1615,6 +1644,8 @@ short_delay:
 ; Data — piece masks (2 bytes × 4 rotations × 7 types)
 ; Nibble layout: byte0 hi=row0, lo=row1; byte1 hi=row2, lo=row3
 ; Within nibble: bit3=col0 .. bit0=col3
+; try_rotate advances rot 0→1→2→3: each state is a 90° CCW
+; rotation of the previous 4×4 mask (spawn orientation kept).
 ; =====================================================
 pieces:
     ; I
@@ -1627,31 +1658,31 @@ pieces:
     #d 0x06, 0x60
     #d 0x06, 0x60
     #d 0x06, 0x60
-    ; T (flat stem-down, left, up, right)
+    ; T (stem down, right, up, left)
     #d 0x0E, 0x40
-    #d 0x4C, 0x40
-    #d 0x4E, 0x00
-    #d 0x46, 0x40
+    #d 0x04, 0x64
+    #d 0x02, 0x70
+    #d 0x26, 0x20
     ; S
     #d 0x06, 0xC0
-    #d 0x8C, 0x40
-    #d 0x06, 0xC0
-    #d 0x8C, 0x40
+    #d 0x04, 0x62
+    #d 0x03, 0x60
+    #d 0x46, 0x20
     ; Z
     #d 0x0C, 0x60
-    #d 0x4C, 0x80
-    #d 0x0C, 0x60
-    #d 0x4C, 0x80
+    #d 0x02, 0x64
+    #d 0x06, 0x30
+    #d 0x26, 0x40
     ; J
     #d 0x08, 0xE0
+    #d 0x02, 0x26
+    #d 0x07, 0x10
     #d 0x64, 0x40
-    #d 0x0E, 0x20
-    #d 0x44, 0xC0
     ; L
     #d 0x02, 0xE0
+    #d 0x06, 0x22
+    #d 0x07, 0x40
     #d 0x44, 0x60
-    #d 0x0E, 0x80
-    #d 0xC4, 0x40
 
 cell_masks:
     #d 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01
